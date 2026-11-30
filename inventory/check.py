@@ -282,23 +282,37 @@ def check_vieta(vieta):
     addr("vieta.unifiController", vieta["unifiController"], 4)
 
     site = net("vieta.network", vieta["network"], 4)
-    lan = vieta["lan"]
-    network = net("vieta.lan.network", lan["network"], 4)
-    if site and network and not network.subnet_of(site):
-        fail("vieta.lan.network", f"{network} is outside {site}")
-    vlan = lan["vlan"]
-    if not (isinstance(vlan, int) and 1 <= vlan <= 4094):
-        fail("vieta.lan.vlan", f"{vlan!r} is not a VLAN id")
-    gateway = addr("vieta.lan.gateway", lan["gateway"], 4)
-    lbs = net("vieta.lan.loadBalancers", lan["loadBalancers"], 4)
-    if network and gateway and gateway not in network:
-        fail("vieta.lan.gateway", f"{gateway} is outside {network}")
+    # Athena (management, every host's address) and services (the workloads), one VLAN each.
+    nets, gateways, ids = {}, {}, {}
+    for name, v in vieta["vlans"].items():
+        w = f"vieta.vlans.{name}"
+        n = net(f"{w}.network", v["network"], 4)
+        if site and n and not n.subnet_of(site):
+            fail(f"{w}.network", f"{n} is outside {site}")
+        for other, o in nets.items():
+            if n and o and n.overlaps(o):
+                fail(f"{w}.network", f"{n} overlaps vieta.vlans.{other}")
+        vid = v["vlan"]
+        if not (isinstance(vid, int) and 1 <= vid <= 4094):
+            fail(f"{w}.vlan", f"{vid!r} is not a VLAN id")
+        elif vid in ids:
+            fail(f"{w}.vlan", f"same VLAN id as vieta.vlans.{ids[vid]}")
+        ids[vid] = name
+        gw = addr(f"{w}.gateway", v["gateway"], 4)
+        if n and gw and gw not in n:
+            fail(f"{w}.gateway", f"{gw} is outside {n}")
+        nets[name], gateways[name] = n, gw
+
+    athena = vieta["vlans"]["athena"]
+    network, gateway = nets["athena"], gateways["athena"]
+    lbs = net("vieta.vlans.athena.loadBalancers", athena["loadBalancers"], 4)
     if network and lbs and not lbs.subnet_of(network):
-        fail("vieta.lan.loadBalancers", f"{lbs} is outside {network}")
+        fail("vieta.vlans.athena.loadBalancers", f"{lbs} is outside {network}")
+
     used = {}
-    claim(used, gateway, "vieta.lan.gateway")
-    for name, ip in lan["loadBalancerIPs"].items():
-        w = f"vieta.lan.loadBalancerIPs.{name}"
+    claim(used, gateway, "vieta.vlans.athena.gateway")
+    for name, ip in athena["loadBalancerIPs"].items():
+        w = f"vieta.vlans.athena.loadBalancerIPs.{name}"
         a = addr(w, ip, 4)
         if a and lbs and a not in lbs:
             fail(w, f"{a} is outside {lbs}")

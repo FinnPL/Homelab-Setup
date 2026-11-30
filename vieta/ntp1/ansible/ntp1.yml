@@ -7,7 +7,7 @@
     ntp_v6: "{{ (inventory_fplnet.siteServices.values() | selectattr('host', 'defined') | selectattr('host', 'equalto', 'ntp1') | first).address }}"
     gw1: "{{ inventory_fplnet.routers['gw1-aah1'].uplink }}"
     vieta_hosts: "{{ inventory_vieta.hosts }}"
-    lan: "{{ inventory_vieta.lan }}"
+    lan: "{{ inventory_vieta.vlans.athena }}"
     lan_prefix: "{{ lan.network | split('/') | last }}"
     site_network: "{{ inventory_vieta.network }}"
     client_names: "{{ dict(vieta_hosts.values() | map(attribute='ipv4') | zip(vieta_hosts.keys())) }}"

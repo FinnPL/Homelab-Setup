@@ -5,7 +5,7 @@ output "athena_network" {
     name    = unifi_network.athena.name
     vlan    = unifi_network.athena.vlan
     subnet  = unifi_network.athena.subnet
-    gateway = local.lan.gateway
+    gateway = local.athena.gateway
   }
 }
 

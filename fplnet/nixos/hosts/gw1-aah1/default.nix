@@ -76,7 +76,7 @@ in {
       host.uplink.v4
       host.uplink.v6
     ];
-    routes = [{Gateway = vieta.lan.gateway;}];
+    routes = [{Gateway = vieta.vlans.athena.gateway;}];
     networkConfig = {
       IPv6AcceptRA = false;
       LinkLocalAddressing = "ipv6";

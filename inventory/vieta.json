@@ -8,15 +8,22 @@
       "publicServicePool": "2a0c:b641:f94:8000::/64",
       "clusterAsn": 4200218255,
       "unifiController": "10.10.0.1",
-      "lan": {
-        "vlan": 20,
-        "network": "10.10.1.0/24",
-        "gateway": "10.10.1.1",
-        "loadBalancers": "10.10.1.200/29",
-        "loadBalancerIPs": {
-          "gateway": "10.10.1.200",
-          "dns": "10.10.1.201",
-          "syslog": "10.10.1.202"
+      "vlans": {
+        "athena": {
+          "vlan": 20,
+          "network": "10.10.1.0/24",
+          "gateway": "10.10.1.1",
+          "loadBalancers": "10.10.1.200/29",
+          "loadBalancerIPs": {
+            "gateway": "10.10.1.200",
+            "dns": "10.10.1.201",
+            "syslog": "10.10.1.202"
+          }
+        },
+        "services": {
+          "vlan": 30,
+          "network": "10.10.3.0/24",
+          "gateway": "10.10.3.1"
         }
       },
       "hosts": {
