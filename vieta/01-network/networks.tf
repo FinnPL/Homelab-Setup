@@ -29,13 +29,16 @@ resource "unifi_network" "athena" {
 }
 
 resource "unifi_network" "services" {
-  name    = "tf-Services"
-  purpose = "corporate"
-  vlan    = local.services.vlan
-  subnet  = "${local.services.gateway}/${split("/", local.services.network)[1]}"
+  name               = "tf-Services"
+  purpose            = "corporate"
+  vlan               = local.services.vlan
+  subnet             = "${local.services.gateway}/${split("/", local.services.network)[1]}"
+  setting_preference = "manual"
 
   dhcp_server = {
     enabled = false
+    start   = cidrhost(local.services.network, 20)
+    stop    = cidrhost(local.services.network, 199)
   }
 
   network_isolation = true
