@@ -14,6 +14,24 @@ resource "unifi_port_profile" "athena_poe" {
   native_networkconf_id = unifi_network.athena.id
 }
 
+resource "unifi_port_profile" "athena_services" {
+  name                   = "Athena + Services (Terraform)"
+  forward                = "customize"
+  tagged_vlan_mgmt       = "custom"
+  poe_mode               = "off"
+  native_networkconf_id  = unifi_network.athena.id
+  tagged_networkconf_ids = [unifi_network.services.id]
+}
+
+resource "unifi_port_profile" "athena_services_poe" {
+  name                   = "Athena + Services (Terraform) - PoE"
+  forward                = "customize"
+  tagged_vlan_mgmt       = "custom"
+  poe_mode               = "auto"
+  native_networkconf_id  = unifi_network.athena.id
+  tagged_networkconf_ids = [unifi_network.services.id]
+}
+
 resource "unifi_port_profile" "default" {
   name                  = "Default (Terraform)"
   forward               = "native"
@@ -56,20 +74,28 @@ resource "unifi_device" "switch" {
     prevent_destroy = true
   }
 
-  # Pis and the DietPi, powered over PoE.
+  # The Talos Pis, powered over PoE.
   dynamic "port_override" {
-    for_each = [1, 2, 3, 5]
+    for_each = [1, 2, 3]
     content {
       index           = port_override.value
       name            = "tf-Port${port_override.value}"
-      port_profile_id = unifi_port_profile.athena_poe.id
+      port_profile_id = unifi_port_profile.athena_services_poe.id
     }
   }
 
+  # The NUC
   port_override {
     index           = 4
     name            = "tf-Port4"
-    port_profile_id = unifi_port_profile.athena.id
+    port_profile_id = unifi_port_profile.athena_services.id
+  }
+
+  # The DietPi
+  port_override {
+    index           = 5
+    name            = "tf-Port5"
+    port_profile_id = unifi_port_profile.athena_poe.id
   }
 }
 

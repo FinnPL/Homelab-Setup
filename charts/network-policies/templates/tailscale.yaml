@@ -52,7 +52,7 @@ spec:
             - fe80::/10
             - ff00::/8
     - toCIDR:
-        - {{ .Values.inventory.vieta.lan.network }}
+        - {{ .Values.inventory.vieta.vlans.athena.network }}
     - toEntities:
         - host
         - remote-node

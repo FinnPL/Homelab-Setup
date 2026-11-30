@@ -12,8 +12,8 @@ data:
 
     conditional:
       mapping:
-        athena: {{ .Values.inventory.vieta.lan.gateway }}
-        10.10.in-addr.arpa: {{ .Values.inventory.vieta.lan.gateway }}
+        athena: {{ .Values.inventory.vieta.vlans.athena.gateway }}
+        10.10.in-addr.arpa: {{ .Values.inventory.vieta.vlans.athena.gateway }}
 
     customDNS:
       customTTL: 1h

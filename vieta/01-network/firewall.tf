@@ -5,6 +5,7 @@
 # - Default -> ntp1 for NTP
 # - Default -> JetKVM, all ports (HTTP UI and WebRTC video on UDP)
 # - only Athena reaches the AthenaLink VPN gateway (10.0.3.2)
+# - tf-Services (VLAN 30) is its own zone; it reaches nothing internal yet
 
 data "unifi_firewall_zone" "internal" {
   name = "Internal"
@@ -17,6 +18,11 @@ data "unifi_firewall_zone" "external" {
 resource "unifi_firewall_zone" "athena_lan" {
   name        = "tf-Athena"
   network_ids = [unifi_network.athena.id]
+}
+
+resource "unifi_firewall_zone" "services" {
+  name        = "tf-Services"
+  network_ids = [unifi_network.services.id]
 }
 
 resource "unifi_firewall_group" "athena_services" {

@@ -188,7 +188,7 @@ resource "kubectl_manifest" "cilium_ip_pool" {
     spec = {
       blocks = [
         {
-          cidr = local.vieta.lan.loadBalancers
+          cidr = local.vieta.vlans.athena.loadBalancers
         }
       ]
     }

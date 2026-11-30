@@ -39,7 +39,7 @@ spec:
               protocol: TCP
     # Blocky forwards .athena and LAN reverse lookups to the UniFi gateway
     - toCIDR:
-        - {{ .Values.inventory.vieta.lan.gateway }}/32
+        - {{ .Values.inventory.vieta.vlans.athena.gateway }}/32
       toPorts:
         - ports:
             - port: "53"

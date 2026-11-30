@@ -14,7 +14,7 @@
   "autoApprovers": {
     "routes": {
       // Vieta LAN: the in-cluster Connector, and the out-of-band Pi behind it.
-      "${vieta.lan.network}": ["tag:vieta-k8s", "tag:vieta-oob"],
+      "${vieta.vlans.athena.network}": ["tag:vieta-k8s", "tag:vieta-oob"],
 
       // OCI public subnet, advertised by the edge node.
       "10.80.1.0/24": ["tag:cloud-edge"],
@@ -46,7 +46,7 @@
     // the CIDR rather than a node, so failover needs no second rule.
     {
       "src": ["tag:ci"],
-      "dst": ["${vieta.lan.network}"],
+      "dst": ["${vieta.vlans.athena.network}"],
       "ip":  ["*"],
     },
   ],

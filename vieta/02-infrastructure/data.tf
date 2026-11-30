@@ -18,9 +18,9 @@ locals {
   )
 
   proxmox_host_ip = local.hosts.nuc.ipv4
-  athena_gateway  = local.vieta.lan.gateway
-  athena_vlan_id  = local.vieta.lan.vlan
-  athena_subnet   = local.vieta.lan.network
+  athena_gateway  = local.vieta.vlans.athena.gateway
+  athena_vlan_id  = local.vieta.vlans.athena.vlan
+  athena_subnet   = local.vieta.vlans.athena.network
 
   windows_server_ip     = local.hosts.win.ipv4
   talos_controlplane_ip = local.hosts.cp1.ipv4

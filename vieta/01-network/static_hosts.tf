@@ -6,7 +6,7 @@ locals {
       ipv4 = split("/", r.uplink.v4)[0]
       mac  = r.uplink.mac
       dns  = "${name}.athena"
-    } if cidrhost(r.uplink.v4, 0) == cidrhost(local.lan.network, 0)
+    } if cidrhost(r.uplink.v4, 0) == cidrhost(local.athena.network, 0)
   }
 }
 
