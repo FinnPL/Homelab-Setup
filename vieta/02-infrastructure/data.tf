@@ -22,17 +22,24 @@ locals {
   athena_vlan_id  = local.vieta.vlans.athena.vlan
   athena_subnet   = local.vieta.vlans.athena.network
 
-  windows_server_ip     = local.hosts.win.ipv4
+  services_vlan_id = local.vieta.vlans.services.vlan
+  services_subnet  = local.vieta.vlans.services.network
+
+  windows_server_ip  = local.hosts.win.ipv4
+  nfs_server_ip      = local.hosts.nfs.ipv4
+  windows_server_mac = local.hosts.win.mac
+  nfs_server_mac     = local.hosts.nfs.mac
+
+  # Talos nodes by inventory host: vm is a Proxmox VM on the NUC, pi a Raspberry Pi.
+  talos_node_kinds = {
+    cp1 = "vm"
+    db1 = "vm"
+    pi1 = "pi"
+    pi2 = "pi"
+    pi3 = "pi"
+  }
+
   talos_controlplane_ip = local.hosts.cp1.ipv4
-  nfs_server_ip         = local.hosts.nfs.ipv4
-
-  talos_worker_ips = [
-    local.hosts.pi1.ipv4,
-    local.hosts.pi2.ipv4,
-    local.hosts.pi3.ipv4,
-  ]
-
-  talos_controlplane_mac = local.hosts.cp1.mac
-  windows_server_mac     = local.hosts.win.mac
-  nfs_server_mac         = local.hosts.nfs.mac
+  talos_db_worker_ip    = local.hosts.db1.ipv4
+  talos_pi_ips          = [for name, kind in local.talos_node_kinds : local.hosts[name].ipv4 if kind == "pi"]
 }
