@@ -14,22 +14,26 @@ resource "unifi_port_profile" "athena_poe" {
   native_networkconf_id = unifi_network.athena.id
 }
 
+locals {
+  trunk_excluded = [unifi_network.default.id, data.unifi_network.management.id]
+}
+
 resource "unifi_port_profile" "athena_services" {
-  name                   = "Athena + Services (Terraform)"
-  forward                = "customize"
-  tagged_vlan_mgmt       = "custom"
-  poe_mode               = "off"
-  native_networkconf_id  = unifi_network.athena.id
-  tagged_networkconf_ids = [unifi_network.services.id]
+  name                     = "Athena + Services (Terraform)"
+  forward                  = "customize"
+  tagged_vlan_mgmt         = "custom"
+  poe_mode                 = "off"
+  native_networkconf_id    = unifi_network.athena.id
+  excluded_networkconf_ids = local.trunk_excluded
 }
 
 resource "unifi_port_profile" "athena_services_poe" {
-  name                   = "Athena + Services (Terraform) - PoE"
-  forward                = "customize"
-  tagged_vlan_mgmt       = "custom"
-  poe_mode               = "auto"
-  native_networkconf_id  = unifi_network.athena.id
-  tagged_networkconf_ids = [unifi_network.services.id]
+  name                     = "Athena + Services (Terraform) - PoE"
+  forward                  = "customize"
+  tagged_vlan_mgmt         = "custom"
+  poe_mode                 = "auto"
+  native_networkconf_id    = unifi_network.athena.id
+  excluded_networkconf_ids = local.trunk_excluded
 }
 
 resource "unifi_port_profile" "default" {
