@@ -7,20 +7,17 @@ data "talos_machine_configuration" "worker" {
   talos_version      = local.talos_version
   kubernetes_version = local.kubernetes_version
 
-  config_patches = concat(local.talos_base_patches, [
-    local.talos_install_patch.pi,
-    local.talos_nic_patch.pi,
-  ])
+  config_patches = concat(local.talos_base_patches, local.talos_kind_patches.pi)
 }
 
 resource "talos_machine_configuration_apply" "workers" {
-  for_each = local.talos_workers
+  for_each = { for name, node in local.talos_nodes : name => node if node.kind == "pi" }
 
   client_configuration        = talos_machine_secrets.this.client_configuration
   machine_configuration_input = data.talos_machine_configuration.worker.machine_configuration
-  node                        = each.value
-  endpoint                    = each.value
-  config_patches              = local.talos_v6_patches[each.value]
+  node                        = each.value.ip
+  endpoint                    = each.value.ip
+  config_patches              = [local.talos_node_patches[each.key]]
 
   depends_on = [
     talos_machine_bootstrap.this

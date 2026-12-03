@@ -67,34 +67,34 @@ locals {
     }),
   ]
 
-  # Athena has no router advertisements, so each node gets a static IPv6 address,
-  # f94:20::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same)
-  # gw1-aah1 as its default route.
-  talos_v6_nodes = {
-    for ip, nic in merge(
-      { (local.talos_controlplane_ip) = "ens18", (local.talos_db_worker_ip) = "ens18" },
-      { for ip in local.talos_worker_ips : ip => "end0" },
-      ) : ip => {
-      nic     = nic
-      address = "${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", ip)[3]}"
-    }
+  # Per hardware kind: the uplink NIC and the Image Factory schematic
+  # (qemu-guest-agent on the Proxmox VMs, the Raspberry Pi overlay on the Pis).
+  talos_kinds = {
+    vm = { nic = "ens18", schematic = talos_image_factory_schematic.this.id }
+    pi = { nic = "end0", schematic = talos_image_factory_schematic.pi.id }
   }
 
-  talos_v6_patches = {
-    for ip, node in local.talos_v6_nodes : ip => [
+  talos_kind_patches = {
+    for kind, k in local.talos_kinds : kind => [
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "UnattendedInstallConfig"
+        installer = {
+          image = "factory.talos.dev/installer/${k.schematic}:${local.talos_version}"
+        }
+        provisioning = {
+          diskSelector = {
+            match = "disk.dev_path == \"/dev/sda\""
+          }
+        }
+      }),
       yamlencode({
         machine = {
           network = {
             interfaces = [
               {
-                interface = node.nic
-                addresses = ["${node.address}/64"]
-                routes = [
-                  {
-                    network = "::/0"
-                    gateway = local.vieta_v6_gateway
-                  }
-                ]
+                interface = k.nic
+                dhcp      = true
               }
             ]
           }
@@ -103,33 +103,43 @@ locals {
     ]
   }
 
-  # Image Factory installer: qemu-guest-agent on the Proxmox VMs, the Raspberry Pi overlay on the Pis.
-  talos_install_patch = {
-    for kind, schematic in { vm = talos_image_factory_schematic.this.id, pi = talos_image_factory_schematic.pi.id } : kind => yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "UnattendedInstallConfig"
-      installer = {
-        image = "factory.talos.dev/installer/${schematic}:${local.talos_version}"
+  # Athena has no router advertisements, so each node's uplink gets a static IPv6 address,
+  # f94:20::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same),
+  # with gw1-aah1 as its default route.
+  talos_nodes = {
+    for name, kind in local.talos_node_kinds : name => {
+      kind     = kind
+      ip       = local.hosts[name].ipv4
+      services = "${local.hosts[name].services}/${split("/", local.services_subnet)[1]}"
+      uplink = {
+        interface = local.talos_kinds[kind].nic
+        addresses = ["${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"]
+        routes    = [{ network = "::/0", gateway = local.vieta_v6_gateway }]
       }
-      provisioning = {
-        diskSelector = {
-          match = "disk.dev_path == \"/dev/sda\""
-        }
-      }
-    })
+    }
   }
 
-  # Uplink NIC: virtio on the Proxmox VMs, onboard ethernet on the Pis.
-  talos_nic_patch = {
-    for kind, nic in { vm = "ens18", pi = "end0" } : kind => yamlencode({
+  talos_node_interfaces = merge(
+    # A VM's services leg is its second NIC, which Proxmox tags.
+    {
+      for name, node in local.talos_nodes : name => [
+        node.uplink,
+        { deviceSelector = { hardwareAddr = local.hosts[name].servicesMac }, addresses = [node.services] },
+      ] if node.kind == "vm"
+    },
+    # A Pi has a single NIC, so its services leg is a VLAN interface on it.
+    {
+      for name, node in local.talos_nodes : name => [
+        merge(node.uplink, { vlans = [{ vlanId = local.services_vlan_id, addresses = [node.services] }] }),
+      ] if node.kind == "pi"
+    },
+  )
+
+  talos_node_patches = {
+    for name, interfaces in local.talos_node_interfaces : name => yamlencode({
       machine = {
         network = {
-          interfaces = [
-            {
-              interface = nic
-              dhcp      = true
-            }
-          ]
+          interfaces = interfaces
         }
       }
     })

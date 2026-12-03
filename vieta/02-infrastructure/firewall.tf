@@ -13,7 +13,7 @@ locals {
       local.talos_db_worker_ip,
     ],
 
-    local.talos_worker_ips
+    local.talos_pi_ips
   )
 }
 

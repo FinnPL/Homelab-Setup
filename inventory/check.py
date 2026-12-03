@@ -318,6 +318,9 @@ def check_vieta(vieta):
             fail(w, f"{a} is outside {lbs}")
         claim(used, a, w)
 
+    services, services_used = nets["services"], {}
+    claim(services_used, gateways["services"], "vieta.vlans.services.gateway")
+
     macs, names = {}, {}
     for name, h in vieta["hosts"].items():
         w = f"vieta.hosts.{name}"
@@ -333,12 +336,26 @@ def check_vieta(vieta):
         if a and lbs and a in lbs:
             fail(f"{w}.ipv4", f"{a} is in the LoadBalancer range {lbs}")
         claim(used, a, w)
-        mac = h["mac"]
-        if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
-            fail(f"{w}.mac", f"{mac!r} is not a lower-case MAC address")
-        elif mac in macs:
-            fail(f"{w}.mac", f"same MAC as {macs[mac]}")
-        macs[mac] = w
+        # A host's leg in the services VLAN keeps the last octet of its Athena address.
+        if "services" in h:
+            sa = addr(f"{w}.services", h["services"], 4)
+            if sa and services and (sa not in services or sa in (services.network_address, services.broadcast_address)):
+                fail(f"{w}.services", f"{sa} is not a host address in {services}")
+            elif sa and a and sa.packed[3] != a.packed[3]:
+                fail(f"{w}.services", f"{sa} does not end in the last octet of {a}")
+            claim(services_used, sa, f"{w}.services")
+        # A VM's services leg is a second NIC with its own MAC; a Pi's is a VLAN on its only one.
+        if "servicesMac" in h and "services" not in h:
+            fail(f"{w}.servicesMac", "a services MAC without a services address")
+        for key in ("mac", "servicesMac"):
+            if key not in h:
+                continue
+            mac = h[key]
+            if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
+                fail(f"{w}.{key}", f"{mac!r} is not a lower-case MAC address")
+            elif mac in macs:
+                fail(f"{w}.{key}", f"same MAC as {macs[mac]}")
+            macs[mac] = f"{w}.{key}"
         dns = h["dns"]
         if not re.fullmatch(r"[a-z0-9-]+\.athena", dns):
             fail(f"{w}.dns", f"{dns!r} is not a <name>.athena name")
@@ -349,7 +366,7 @@ def check_vieta(vieta):
 
 
 def claim(used, a, where):
-    """One owner per fixed address on the Athena LAN."""
+    """One owner per fixed address on a LAN."""
     if not a:
         return
     if a in used:

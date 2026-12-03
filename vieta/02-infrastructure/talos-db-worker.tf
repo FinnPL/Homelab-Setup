@@ -1,7 +1,4 @@
 # Temporary worker for DB and other block-storage workloads until NAS iSCSI/NFS replaces this node and the Proxmox NFS server.
-locals {
-  talos_db_worker_ip = local.hosts.db1.ipv4
-}
 
 data "talos_machine_configuration" "db_worker" {
   cluster_name     = var.cluster_name
@@ -12,9 +9,7 @@ data "talos_machine_configuration" "db_worker" {
   talos_version      = local.talos_version
   kubernetes_version = local.kubernetes_version
 
-  config_patches = concat(local.talos_base_patches, [
-    local.talos_install_patch.vm,
-    local.talos_nic_patch.vm,
+  config_patches = concat(local.talos_base_patches, local.talos_kind_patches.vm, [
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
@@ -112,6 +107,14 @@ resource "proxmox_virtual_environment_vm" "talos_db_worker" {
     mac_address = local.hosts.db1.mac
   }
 
+  # Leg in the services VLAN
+  network_device {
+    bridge      = var.proxmox_bridge
+    model       = "virtio"
+    mac_address = local.hosts.db1.servicesMac
+    vlan_id     = local.services_vlan_id
+  }
+
   serial_device {}
 
   vga {
@@ -139,7 +142,7 @@ resource "talos_machine_configuration_apply" "db_worker" {
   machine_configuration_input = data.talos_machine_configuration.db_worker.machine_configuration
   node                        = local.talos_db_worker_ip
   endpoint                    = local.talos_db_worker_ip
-  config_patches              = local.talos_v6_patches[local.talos_db_worker_ip]
+  config_patches              = [local.talos_node_patches.db1]
 
   lifecycle {
     replace_triggered_by = [proxmox_virtual_environment_vm.talos_db_worker]
