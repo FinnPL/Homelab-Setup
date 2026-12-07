@@ -4,8 +4,15 @@
   config,
   inventory,
   lib,
+  pkgs,
   ...
 }: let
+  # The site as committed, with the shared tokens and base styles from brand/ put in front of its own stylesheet.
+  site = pkgs.runCommand "fplnet.net" {} ''
+    cp -r ${../web/fplnet.net} $out
+    chmod -R u+w $out
+    cat ${../../../brand/tokens.css} ${../../../brand/base.css} ${../web/fplnet.net/style.css} > $out/style.css
+  '';
   names = ["v4.fplnet.net" "v6.fplnet.net" "dns-check.fplnet.net" "${lib.replaceStrings ["-"] ["."] config.networking.hostName}.fplnet.net"];
   statusPort = 8081;
 in {
@@ -106,7 +113,7 @@ in {
           proxyProtocol = true;
         }
       ];
-      root = ../web/fplnet.net;
+      root = site;
       extraConfig = ''
         listen 0.0.0.0:443 quic reuseport;
         listen [::]:443 quic reuseport;

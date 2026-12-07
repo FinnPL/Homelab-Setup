@@ -10,6 +10,7 @@ on:
       - "inventory/vieta.json"
       - "inventory/trust/**"
       - "homepage/**"
+      - "brand/**"
       - ".github/workflows/fplnet-deploy.yaml"
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - "inventory/vieta.json"
       - "inventory/trust/**"
       - "homepage/**"
+      - "brand/**"
       - ".github/workflows/fplnet-deploy.yaml"
   # Rebuilds lippok.dev for new GitHub repo metadata, charts and Terraform.
   schedule:
@@ -63,8 +65,12 @@ jobs:
               - 'inventory/fplnet.json'
               - 'inventory/vieta.json'
               - 'inventory/trust/**'
+              - 'brand/tokens.css'
+              - 'brand/base.css'
             homepage:
               - 'homepage/**'
+              - 'brand/**'
+              - 'inventory/trust/vault_user_ca.pub'
 
   validate-nixos:
     if: github.event_name != 'schedule'
@@ -253,6 +259,10 @@ jobs:
           cache-dependency-path: homepage/package-lock.json
 
       - run: npm ci
+
+      # brand/ commits its generated files (fplnet.net and the charts read them without Node)
+      - name: brand/ is up to date
+        run: node ../brand/build.mjs --check
 
       - run: npm run check
 

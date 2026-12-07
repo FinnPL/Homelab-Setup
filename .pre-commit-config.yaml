@@ -56,7 +56,17 @@ repos:
         name: diagrams
         entry: python -I docs/diagrams/render.py
         language: python
-        files: ^(inventory/.*\.json|vieta/apps/.*\.yaml|docs/diagrams/.*|fplnet/nixos/web/fplnet\.net/traffic-.*\.svg)$
+        files: ^(inventory/.*\.json|vieta/apps/.*\.yaml|docs/diagrams/.*|fplnet/nixos/web/fplnet\.net/traffic-.*\.svg|brand/tokens\.json)$
+        pass_filenames: false
+
+  # ---- brand/: tokens.css, services.json and icons, generated from brand/tokens.json
+  - repo: local
+    hooks:
+      - id: brand
+        name: brand
+        entry: node brand/build.mjs
+        language: system
+        files: ^(brand/.*|inventory/trust/vault_user_ca\.pub)$
         pass_filenames: false
 
   # ---- Spelling

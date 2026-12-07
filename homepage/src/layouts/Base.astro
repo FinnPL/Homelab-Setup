@@ -34,7 +34,8 @@ const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "
     <meta property="og:image:alt" content={`${IDENTITY.name}, ${IDENTITY.headline}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={new URL(path, Astro.site)} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/lippok.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/lippok-180.png" />
     <meta name="author" content={IDENTITY.name} />
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd())} is:inline />
   </head>
