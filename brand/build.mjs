@@ -1,5 +1,6 @@
 // brand/: one source for colours, fonts and icons across lippok.dev, fplnet.net, the diagrams and the services.
-// Edit tokens.json (and base.css, the rules both sites share); this script generates tokens.css and icons/.
+// Edit tokens.json (and base.css, the rules both sites share); this script generates tokens.css, icons/
+// and authentik's custom CSS (charts/authentik/files/brand.css).
 //
 //   node brand/build.mjs              write tokens.css and icons/
 //   node brand/build.mjs --check      exit 1 if they are out of date
@@ -50,6 +51,31 @@ function tokensCss() {
   :root:not([data-theme="light"]) { ${dark} }
 }
 :root[data-theme="dark"] { ${dark} }
+`;
+}
+
+// ---- authentik ------------------------------------------------------------------------------------
+// authentik's brand "custom CSS" (charts/authentik includes this file). authentik 2026.8 is PatternFly 4: its
+// components inherit PatternFly's global variables from the page, and dark mode is a pf-theme-dark class on <html>.
+// Buttons keep the light accent in both themes, so their white text stays readable.
+function authentikCss() {
+  const { light: l, dark: d } = T.colour;
+  return `/* ${GENERATED} */
+:root {
+  --pf-global--primary-color--100: ${l.accent};
+  --pf-global--primary-color--200: color-mix(in srgb, ${l.accent} 80%, #000);
+  --pf-global--active-color--100: ${l.accent};
+  --pf-global--link--Color: ${l.accent};
+  --pf-global--link--Color--hover: color-mix(in srgb, ${l.accent} 80%, #000);
+  --pf-global--FontFamily--sans-serif: ${T.font.sans};
+  --pf-global--FontFamily--heading--sans-serif: ${T.font.sans};
+  --pf-global--FontFamily--monospace: ${T.font.mono};
+}
+:root.pf-theme-dark {
+  --pf-global--active-color--100: ${d.accent};
+  --pf-global--link--Color: ${d.accent};
+  --pf-global--link--Color--hover: color-mix(in srgb, ${d.accent} 80%, #fff);
+}
 `;
 }
 
@@ -150,7 +176,7 @@ function avatar(svc) {
 }
 
 // ---- outputs ---------------------------------------------------------------------------------------
-const outputs = { "tokens.css": tokensCss() };
+const outputs = { "tokens.css": tokensCss(), "../charts/authentik/files/brand.css": authentikCss() };
 for (const [key, svc] of Object.entries(SERVICES)) {
   outputs[`icons/${key}.svg`] = icon(svc);
   outputs[`icons/${key}-avatar.svg`] = avatar(svc);
@@ -162,18 +188,17 @@ if (args.includes("--check")) {
   if (stale.length) { console.error(`brand/: out of date, run \`node brand/build.mjs\`: ${stale.join(", ")}`); process.exit(1); }
   process.exit(0);
 }
-mkdirSync(path.join(HERE, "icons"), { recursive: true });
-for (const [f, s] of Object.entries(outputs)) writeFileSync(path.join(HERE, f), s);
+for (const [f, s] of Object.entries(outputs)) { mkdirSync(path.dirname(path.join(HERE, f)), { recursive: true }); writeFileSync(path.join(HERE, f), s); }
 
 const pubAt = args.indexOf("--publish");
 if (pubAt >= 0) {
   const dir = path.resolve(args[pubAt + 1]);
   mkdirSync(dir, { recursive: true });
   const png = (svg, px, file) => sharp(Buffer.from(svg), { density: 72 * px / 32 }).resize(px, px).png().toFile(path.join(dir, file));
-  // <key>.svg, <key>-180.png (apple-touch-icon), <key>-avatar.png (Discord, 256 px).
+  // <key>.svg, <key>-32.png and -180.png (favicon, apple-touch-icon), <key>-avatar.png (Discord, 256 px).
   for (const key of Object.keys(SERVICES)) {
     writeFileSync(path.join(dir, `${key}.svg`), outputs[`icons/${key}.svg`]);
-    await png(outputs[`icons/${key}.svg`], 180, `${key}-180.png`);
+    for (const px of [32, 180]) await png(outputs[`icons/${key}.svg`], px, `${key}-${px}.png`);
     await png(outputs[`icons/${key}-avatar.svg`], 256, `${key}-avatar.png`);
   }
 }
