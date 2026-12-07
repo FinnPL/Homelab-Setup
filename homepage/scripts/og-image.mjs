@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const out = fileURLToPath(new URL("../public/og.png", import.meta.url));
 const portrait = fileURLToPath(new URL("../public/portrait.jpg", import.meta.url));
-const font = (f) => opentype.parse(readFileSync(new URL(`./fonts/${f}`, import.meta.url)));
+const font = (f) => opentype.parse(readFileSync(new URL(`../../brand/fonts/${f}`, import.meta.url)));
+const { light: c } = JSON.parse(readFileSync(new URL("../../brand/tokens.json", import.meta.url), "utf8")).colour;
 
 // Text is drawn as paths from bundled fonts: no system font lookup, so macOS and CI render the same.
 const sans = font("texgyreheros-regular.otf");
@@ -27,11 +28,11 @@ function text(f, s, x, y, size, spacing, fill) {
 const W = 1200, H = 630, D = 300, X = 760, Y = (H - D) / 2;
 
 const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-  <rect width="${W}" height="${H}" fill="#fbfaf8"/>
-  <rect x="0" y="0" width="${W}" height="10" fill="#2f4f8f"/>
-  ${text(sansBold, "Finn Paul Lippok", 90, 292, 72, -2.2, "#17191d")}
-  ${text(sans, "Computer science student, RWTH Aachen", 90, 348, 31, 0, "#4a4f57")}
-  ${text(mono, "LIPPOK.DEV", 90, 548, 25, 2, "#797f89")}
+  <rect width="${W}" height="${H}" fill="${c.paper}"/>
+  <rect x="0" y="0" width="${W}" height="10" fill="${c.accent}"/>
+  ${text(sansBold, "Finn Paul Lippok", 90, 292, 72, -2.2, c.ink)}
+  ${text(sans, "Computer science student, RWTH Aachen", 90, 348, 31, 0, c["ink-2"])}
+  ${text(mono, "LIPPOK.DEV", 90, 548, 25, 2, c["ink-3"])}
 </svg>`;
 
 const mask = Buffer.from(

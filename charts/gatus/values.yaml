@@ -75,9 +75,22 @@ gatus:
       type: postgres
       path: "postgres://${GATUS_DB_USER}:${GATUS_DB_PASS}@${GATUS_DB_HOST}:${GATUS_DB_PORT}/gatus-db?sslmode=require"
 
+    # Name and icons as on lippok.dev (brand/)
+    ui:
+      title: Status · lippok.dev
+      header: Status
+      logo: https://lippok.dev/brand/status.svg
+      link: https://lippok.dev
+      favicon:
+        default: https://lippok.dev/brand/status.svg
+        size16x16: https://lippok.dev/brand/status-32.png
+        size32x32: https://lippok.dev/brand/status-32.png
+
     alerting:
       discord:
         webhook-url: "${DISCORD_WEBHOOK_URL}"
+        # Gatus can't set the webhook's avatar: upload https://lippok.dev/brand/status-avatar.png in Discord's webhook settings
+        title: Status
 
     endpoints:
       # Mail Servers

@@ -45,24 +45,14 @@ THEMES = {
         "vault": "#d9ab68", "vault_tint": "#1f1a10",
     },
 }
-# fplnet.net's own tokens (fplnet/nixos/web/fplnet.net/style.css, which follows lippok.dev), for the copies served there.
+# fplnet.net's own palette (brand/tokens.json, shared with lippok.dev), for the copies served there.
 FPLNET_NET = {
-    "light": {
-        "bg": "#fbfaf8", "ink": "#17191d", "ink2": "#4a4f57", "ink3": "#797f89",
-        "rule": "#cfcbc3", "surface": "#f3f1ed",
-        "fplnet": "#2f4f8f", "fplnet_tint": "#eaeefa",
-        "vieta": "#2c6e4a", "vieta_tint": "#e5f0e9",
-        "minerva": "#7b4fae", "minerva_tint": "#f5f0fa",
-        "vault": "#8a5a1a", "vault_tint": "#f7edda",
-    },
-    "dark": {
-        "bg": "#111316", "ink": "#e8e6e1", "ink2": "#a9aeb6", "ink3": "#767c86",
-        "rule": "#363b43", "surface": "#191c21",
-        "fplnet": "#8fabe6", "fplnet_tint": "#1a2130",
-        "vieta": "#7cc39a", "vieta_tint": "#16241d",
-        "minerva": "#c3a3ea", "minerva_tint": "#1d1726",
-        "vault": "#d9ab68", "vault_tint": "#241c10",
-    },
+    theme: {
+        "bg": c["paper"], "ink": c["ink"], "ink2": c["ink-2"], "ink3": c["ink-3"], "rule": c["rule-2"], "surface": c["paper-2"],
+        **{k: v for role, name in (("fplnet", "accent"), ("vieta", "ok"), ("minerva", "minerva"), ("vault", "warn"))
+           for k, v in ((role, c[name]), (f"{role}_tint", c[f"{name}-dim"]))},
+    }
+    for theme, c in json.loads((ROOT / "brand" / "tokens.json").read_text())["colour"].items()
 }
 ROLES = ("fplnet", "vieta", "minerva", "vault")
 

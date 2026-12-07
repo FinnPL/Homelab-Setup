@@ -212,9 +212,17 @@ resource "helm_release" "argocd" {
               discord:
                 method: POST
                 path: /
+                # Name, avatar and colour as on lippok.dev (brand/); 10695979 is #a3352b
                 body: |
                   {
-                    "content": "**ArgoCD** `{{.app.metadata.name}}` — {{if eq .app.status.operationState.phase "Error"}}Sync error: {{.app.status.operationState.message}}{{else if eq .app.status.operationState.phase "Failed"}}Sync failed: {{.app.status.operationState.message}}{{else}}Health degraded ({{.app.status.health.status}}){{end}}\n<https://argocd.lippok.dev/applications/{{.app.metadata.name}}>"
+                    "username": "Argo CD",
+                    "avatar_url": "https://lippok.dev/brand/argocd-avatar.png",
+                    "embeds": [{
+                      "title": "{{.app.metadata.name}}",
+                      "url": "https://argocd.lippok.dev/applications/{{.app.metadata.name}}",
+                      "description": "{{if eq .app.status.operationState.phase "Error"}}Sync error: {{.app.status.operationState.message}}{{else if eq .app.status.operationState.phase "Failed"}}Sync failed: {{.app.status.operationState.message}}{{else}}Health degraded ({{.app.status.health.status}}){{end}}",
+                      "color": 10695979
+                    }]
                   }
           YAML
         }
