@@ -88,4 +88,3 @@ export async function deriveColours(logos, accent, { separation, lightness, chro
   // Whole degrees, so a sub-pixel difference in rasterisation can't change the result.
   return Object.fromEntries(keys.map((k, i) => [k, hex(oklch(lightness, chroma, Math.round(best.h[i])))]));
 }
-

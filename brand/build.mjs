@@ -82,7 +82,7 @@ function authentikCss() {
 // ---- text as paths ---------------------------------------------------------------------------------
 const font = opentype.parse(readFileSync(path.join(HERE, "fonts", "texgyreheros-bold.otf")).buffer);
 const num = (n) => String(+n.toFixed(3));
-const ser = (p) => p.commands.map((c) => c.type === "Z" ? "Z"
+const pathData = (p) => p.commands.map((c) => c.type === "Z" ? "Z"
   : c.type === "C" ? `C${num(c.x1)} ${num(c.y1)} ${num(c.x2)} ${num(c.y2)} ${num(c.x)} ${num(c.y)}`
   : c.type === "Q" ? `Q${num(c.x1)} ${num(c.y1)} ${num(c.x)} ${num(c.y)}` : `${c.type}${num(c.x)} ${num(c.y)}`).join("");
 
@@ -102,7 +102,7 @@ function fpl(box, tracking = -0.035) {
   const capH = font.tables.os2.sCapHeight / font.unitsPerEm * 100;
   const sz = Math.min(box.w / (probe.x2 - probe.x1), box.h / capH) * 100;
   const b = draw(sz, 0, 0).getBoundingBox();
-  return ser(draw(sz, box.x + (box.w - (b.x2 - b.x1)) / 2 - b.x1, box.y + (box.h + capH * sz / 100) / 2));
+  return pathData(draw(sz, box.x + (box.w - (b.x2 - b.x1)) / 2 - b.x1, box.y + (box.h + capH * sz / 100) / 2));
 }
 // FPL with an outline in the tile colour, so it stays readable over the dots.
 const letters = (box) => {
