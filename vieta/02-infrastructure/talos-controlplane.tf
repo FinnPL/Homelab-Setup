@@ -109,6 +109,13 @@ data "talos_machine_configuration" "controlplane" {
     }),
     yamlencode({
       apiVersion = "v1alpha1"
+      kind       = "KubeAPIServerConfig"
+      env = {
+        GOMEMLIMIT = "1536MiB"
+      }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
       kind       = "KubeControllerManagerConfig"
       extraArgs = {
         "bind-address" = "0.0.0.0"
