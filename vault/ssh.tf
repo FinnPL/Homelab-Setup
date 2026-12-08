@@ -31,8 +31,9 @@ resource "vault_ssh_secret_backend_role" "oci_edge" {
 
   key_type                = "ca"
   allow_user_certificates = true
-  allowed_users           = "root"
-  default_user            = "root"
+  # oracle-edge matches the principal against the login name
+  allowed_users = "root"
+  default_user  = "root"
 
   default_extensions = local.ssh_cert_extensions
   allowed_extensions = join(",", keys(local.ssh_cert_extensions))

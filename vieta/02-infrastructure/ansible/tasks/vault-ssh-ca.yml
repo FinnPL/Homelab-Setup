@@ -26,7 +26,6 @@
 - name: Accept a certificate as root only with this site's principal
   copy:
     content: |
-      root
       {{ vault_ssh_site_principal }}
     dest: /etc/ssh/auth_principals/root
     mode: "0644"
