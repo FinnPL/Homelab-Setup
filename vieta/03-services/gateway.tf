@@ -42,6 +42,9 @@ resource "kubectl_manifest" "main_gateway" {
     }
     spec = {
       gatewayClassName = "cilium"
+      addresses = [
+        for vlan in local.vieta.vlans : { type = "IPAddress", value = vlan.loadBalancerIPs.gateway } if can(vlan.loadBalancerIPs.gateway)
+      ]
       listeners = [
         {
           name     = "http"
@@ -116,21 +119,4 @@ resource "kubectl_manifest" "http_to_https_redirect" {
   })
 
   depends_on = [kubectl_manifest.main_gateway]
-}
-
-# Data source to get the Gateway's LoadBalancer IP after creation
-data "kubernetes_service_v1" "gateway_lb" {
-  metadata {
-    name      = "cilium-gateway-main-gateway"
-    namespace = kubernetes_namespace_v1.gateway.metadata[0].name
-  }
-
-  depends_on = [kubectl_manifest.main_gateway]
-}
-
-locals {
-  gateway_lb_ip = try(
-    data.kubernetes_service_v1.gateway_lb.status[0].load_balancer[0].ingress[0].ip,
-    null
-  )
 }
