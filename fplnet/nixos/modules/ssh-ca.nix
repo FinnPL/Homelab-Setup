@@ -5,7 +5,7 @@
 
   # A certificate logs in as root only with this site's principal.
   environment.etc."ssh/auth_principals/root" = {
-    text = builtins.concatStringsSep "\n" ["root" inventory.fplnet.sshPrincipal] + "\n";
+    text = "${inventory.fplnet.sshPrincipal}\n";
     mode = "0444";
   };
 
