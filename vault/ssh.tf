@@ -19,6 +19,10 @@ locals {
   }
 
   ssh_cert_key_id = "{{role_name}}-{{token_display_name}}-{{public_key_hash}}"
+
+  # A site's hosts accept only its own principal as root
+  vieta_ssh_principal  = jsondecode(file("${path.module}/../inventory/vieta.json")).inventory.vieta.sshPrincipal
+  fplnet_ssh_principal = jsondecode(file("${path.module}/../inventory/fplnet.json")).inventory.fplnet.sshPrincipal
 }
 
 resource "vault_ssh_secret_backend_role" "oci_edge" {
@@ -45,8 +49,8 @@ resource "vault_ssh_secret_backend_role" "homelab" {
 
   key_type                = "ca"
   allow_user_certificates = true
-  allowed_users           = "root"
-  default_user            = "root"
+  allowed_users           = local.vieta_ssh_principal
+  default_user            = local.vieta_ssh_principal
 
   default_extensions = local.ssh_cert_extensions
   allowed_extensions = join(",", keys(local.ssh_cert_extensions))
@@ -63,8 +67,8 @@ resource "vault_ssh_secret_backend_role" "fplnet" {
 
   key_type                = "ca"
   allow_user_certificates = true
-  allowed_users           = "root"
-  default_user            = "root"
+  allowed_users           = local.fplnet_ssh_principal
+  default_user            = local.fplnet_ssh_principal
 
   default_extensions = local.ssh_cert_extensions
   allowed_extensions = join(",", keys(local.ssh_cert_extensions))
