@@ -60,6 +60,20 @@
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s+nix\\s+run\\s+github:[^/\\s]+/[^/\\s]+/(?<currentValue>[^\\s#]+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "NixOS release of the flake inputs, in flake.nix and in flake.lock (original.ref); the next lock file maintenance then moves the locked rev",
+      "managerFilePatterns": [
+        "/(^|/)flake\\.(nix|lock)$/"
+      ],
+      "matchStrings": [
+        "github:NixOS/nixpkgs/nixos-(?<currentValue>\\d+\\.\\d+)\"",
+        "\"owner\": \"NixOS\",\\s*\"ref\": \"nixos-(?<currentValue>\\d+\\.\\d+)\",\\s*\"repo\": \"nixpkgs\""
+      ],
+      "datasourceTemplate": "endoflife-date",
+      "depNameTemplate": "nixos",
+      "versioningTemplate": "loose"
     }
   ],
   "packageRules": [
@@ -282,6 +296,20 @@
         "docker"
       ],
       "pinDigests": true
+    },
+    {
+      "description": "The nix manager confirms a ref bump against the unchanged flake.lock and fails (update failure); the NixOS custom manager does these",
+      "matchManagers": [
+        "nix"
+      ],
+      "matchDepNames": [
+        "nixpkgs"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
     }
   ]
 }
