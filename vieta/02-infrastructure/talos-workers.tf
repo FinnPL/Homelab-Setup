@@ -17,7 +17,7 @@ resource "talos_machine_configuration_apply" "workers" {
   machine_configuration_input = data.talos_machine_configuration.worker.machine_configuration
   node                        = each.value.ip
   endpoint                    = each.value.ip
-  config_patches              = [local.talos_node_patches[each.key]]
+  config_patches              = local.talos_node_patches[each.key]
 
   depends_on = [
     talos_machine_bootstrap.this

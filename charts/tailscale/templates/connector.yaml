@@ -13,3 +13,4 @@ spec:
   subnetRouter:
     advertiseRoutes:
       - {{ .Values.inventory.vieta.vlans.athena.network }}
+      - {{ .Values.inventory.vieta.vlans.services.loadBalancers }}

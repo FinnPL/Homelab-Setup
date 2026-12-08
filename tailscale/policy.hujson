@@ -16,6 +16,9 @@
       // Vieta LAN: the in-cluster Connector, and the out-of-band Pi behind it.
       "${vieta.vlans.athena.network}": ["tag:vieta-k8s", "tag:vieta-oob"],
 
+      // Vieta's LoadBalancer VIPs in the services VLAN, through the Connector only.
+      "${vieta.vlans.services.loadBalancers}": ["tag:vieta-k8s"],
+
       // OCI public subnet, advertised by the edge node.
       "10.80.1.0/24": ["tag:cloud-edge"],
 

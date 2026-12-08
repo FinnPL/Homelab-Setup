@@ -142,7 +142,7 @@ resource "talos_machine_configuration_apply" "db_worker" {
   machine_configuration_input = data.talos_machine_configuration.db_worker.machine_configuration
   node                        = local.talos_db_worker_ip
   endpoint                    = local.talos_db_worker_ip
-  config_patches              = [local.talos_node_patches.db1]
+  config_patches              = local.talos_node_patches.db1
 
   lifecycle {
     replace_triggered_by = [proxmox_virtual_environment_vm.talos_db_worker]

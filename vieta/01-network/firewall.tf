@@ -6,6 +6,7 @@
 # - Default -> JetKVM, all ports (HTTP UI and WebRTC video on UDP)
 # - only Athena reaches the AthenaLink VPN gateway (10.0.3.2)
 # - tf-Services (VLAN 30) is its own zone; it reaches nothing internal yet
+# - Default -> the services VLAN's Gateway LB (443) and Blocky (53)
 
 data "unifi_firewall_zone" "internal" {
   name = "Internal"
@@ -65,6 +66,46 @@ resource "unifi_firewall_policy" "internal_to_blocky" {
     zone_id            = unifi_firewall_zone.athena_lan.id
     matching_target    = "IP"
     ips                = [local.blocky]
+    port_matching_type = "SPECIFIC"
+    port               = "53"
+  }
+}
+
+resource "unifi_firewall_policy" "internal_to_services_gateway" {
+  name                 = "tf-allow-internal-to-services-gateway"
+  action               = "ALLOW"
+  protocol             = "tcp"
+  create_allow_respond = true
+
+  source = {
+    zone_id         = data.unifi_firewall_zone.internal.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id            = unifi_firewall_zone.services.id
+    matching_target    = "IP"
+    ips                = [local.services.loadBalancerIPs.gateway]
+    port_matching_type = "SPECIFIC"
+    port               = "443"
+  }
+}
+
+resource "unifi_firewall_policy" "internal_to_services_blocky" {
+  name                 = "tf-allow-internal-to-services-blocky"
+  action               = "ALLOW"
+  protocol             = "tcp_udp"
+  create_allow_respond = true
+
+  source = {
+    zone_id         = data.unifi_firewall_zone.internal.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id            = unifi_firewall_zone.services.id
+    matching_target    = "IP"
+    ips                = [local.services.loadBalancerIPs.dns]
     port_matching_type = "SPECIFIC"
     port               = "53"
   }

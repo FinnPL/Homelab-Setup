@@ -186,11 +186,7 @@ resource "kubectl_manifest" "cilium_ip_pool" {
       name = "homelab-pool"
     }
     spec = {
-      blocks = [
-        {
-          cidr = local.vieta.vlans.athena.loadBalancers
-        }
-      ]
+      blocks = [for vlan in local.vieta.vlans : { cidr = vlan.loadBalancers } if can(vlan.loadBalancers)]
     }
   })
 
@@ -241,7 +237,7 @@ resource "kubectl_manifest" "cilium_l2_policy" {
       serviceSelector = {
         matchExpressions = [{ key = "lippok.dev/public", operator = "DoesNotExist" }]
       }
-      interfaces      = ["^eth0$", "^end0$", "^ens18$"]
+      interfaces      = ["^end0$", "^ens18$", "^end0\\.30$", "^ens19$"]
       externalIPs     = true
       loadBalancerIPs = true
     }

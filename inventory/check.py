@@ -283,7 +283,7 @@ def check_vieta(vieta):
 
     site = net("vieta.network", vieta["network"], 4)
     # Athena (management, every host's address) and services (the workloads), one VLAN each.
-    nets, gateways, ids = {}, {}, {}
+    nets, ids, used, lbs = {}, {}, {}, {}
     for name, v in vieta["vlans"].items():
         w = f"vieta.vlans.{name}"
         n = net(f"{w}.network", v["network"], 4)
@@ -301,25 +301,26 @@ def check_vieta(vieta):
         gw = addr(f"{w}.gateway", v["gateway"], 4)
         if n and gw and gw not in n:
             fail(f"{w}.gateway", f"{gw} is outside {n}")
-        nets[name], gateways[name] = n, gw
+        nets[name] = n
+        # One owner per fixed address in each VLAN.
+        used[name] = {}
+        claim(used[name], gw, f"{w}.gateway")
+        # A VLAN may hold a Cilium LoadBalancer range (Athena's until the split's phase 3 has moved it).
+        lbs[name] = None
+        if "loadBalancers" in v:
+            lbs[name] = net(f"{w}.loadBalancers", v["loadBalancers"], 4)
+            if n and lbs[name] and not lbs[name].subnet_of(n):
+                fail(f"{w}.loadBalancers", f"{lbs[name]} is outside {n}")
+        if ("loadBalancers" in v) != ("loadBalancerIPs" in v):
+            fail(w, "loadBalancers and loadBalancerIPs come together")
+        for lb, ip in v.get("loadBalancerIPs", {}).items():
+            where = f"{w}.loadBalancerIPs.{lb}"
+            a = addr(where, ip, 4)
+            if a and lbs[name] and a not in lbs[name]:
+                fail(where, f"{a} is outside {lbs[name]}")
+            claim(used[name], a, where)
 
-    athena = vieta["vlans"]["athena"]
-    network, gateway = nets["athena"], gateways["athena"]
-    lbs = net("vieta.vlans.athena.loadBalancers", athena["loadBalancers"], 4)
-    if network and lbs and not lbs.subnet_of(network):
-        fail("vieta.vlans.athena.loadBalancers", f"{lbs} is outside {network}")
-
-    used = {}
-    claim(used, gateway, "vieta.vlans.athena.gateway")
-    for name, ip in athena["loadBalancerIPs"].items():
-        w = f"vieta.vlans.athena.loadBalancerIPs.{name}"
-        a = addr(w, ip, 4)
-        if a and lbs and a not in lbs:
-            fail(w, f"{a} is outside {lbs}")
-        claim(used, a, w)
-
-    services, services_used = nets["services"], {}
-    claim(services_used, gateways["services"], "vieta.vlans.services.gateway")
+    network, services = nets["athena"], nets["services"]
 
     macs, names = {}, {}
     for name, h in vieta["hosts"].items():
@@ -333,9 +334,9 @@ def check_vieta(vieta):
         a = addr(f"{w}.ipv4", h["ipv4"], 4)
         if a and network and (a not in network or a in (network.network_address, network.broadcast_address)):
             fail(f"{w}.ipv4", f"{a} is not a host address in {network}")
-        if a and lbs and a in lbs:
-            fail(f"{w}.ipv4", f"{a} is in the LoadBalancer range {lbs}")
-        claim(used, a, w)
+        if a and lbs["athena"] and a in lbs["athena"]:
+            fail(f"{w}.ipv4", f"{a} is in the LoadBalancer range {lbs['athena']}")
+        claim(used["athena"], a, w)
         # A host's leg in the services VLAN keeps the last octet of its Athena address.
         if "services" in h:
             sa = addr(f"{w}.services", h["services"], 4)
@@ -343,7 +344,9 @@ def check_vieta(vieta):
                 fail(f"{w}.services", f"{sa} is not a host address in {services}")
             elif sa and a and sa.packed[3] != a.packed[3]:
                 fail(f"{w}.services", f"{sa} does not end in the last octet of {a}")
-            claim(services_used, sa, f"{w}.services")
+            elif sa and lbs["services"] and sa in lbs["services"]:
+                fail(f"{w}.services", f"{sa} is in the LoadBalancer range {lbs['services']}")
+            claim(used["services"], sa, f"{w}.services")
         # A VM's services leg is a second NIC with its own MAC; a Pi's is a VLAN on its only one.
         if "servicesMac" in h and "services" not in h:
             fail(f"{w}.servicesMac", "a services MAC without a services address")
@@ -362,7 +365,7 @@ def check_vieta(vieta):
         elif dns in names:
             fail(f"{w}.dns", f"same name as {names[dns]}")
         names[dns] = w
-    return network, used
+    return network, used["athena"]
 
 
 def claim(used, a, where):

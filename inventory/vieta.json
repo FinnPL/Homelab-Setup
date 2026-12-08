@@ -23,7 +23,13 @@
         "services": {
           "vlan": 30,
           "network": "10.10.3.0/24",
-          "gateway": "10.10.3.1"
+          "gateway": "10.10.3.1",
+          "loadBalancers": "10.10.3.200/29",
+          "loadBalancerIPs": {
+            "gateway": "10.10.3.200",
+            "dns": "10.10.3.201",
+            "syslog": "10.10.3.202"
+          }
         }
       },
       "hosts": {
