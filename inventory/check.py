@@ -267,6 +267,18 @@ def check_fplnet(fp, vieta):
                 host_udp[port] = name
 
 
+def check_ssh_principals(fp, vieta):
+    # root stays the oci-edge role's principal, so a site principal never takes it
+    seen = {}
+    for site, data in [("fplnet", fp), ("vieta", vieta)]:
+        p = data["sshPrincipal"]
+        if not (isinstance(p, str) and re.fullmatch(r"[a-z][a-z0-9-]*", p)) or p == "root":
+            fail(f"{site}.sshPrincipal", f"{p!r} is not a site principal")
+        elif p in seen:
+            fail(f"{site}.sshPrincipal", f"same principal as {seen[p]}")
+        seen[p] = site
+
+
 def check_vieta(vieta):
     nodes = net("vieta.nodeNetwork", vieta["nodeNetwork"], 6, 64)
     pods = net("vieta.podNetwork", vieta["podNetwork"], 6, 56)
@@ -457,6 +469,7 @@ def main():
         fp, vieta, minerva = load("fplnet.json"), load("vieta.json"), load("minerva.json")
         network, used = check_vieta(vieta)
         check_fplnet(fp, vieta)
+        check_ssh_principals(fp, vieta)
         check_minerva(minerva)
         check_prefixes(fp, vieta, minerva)
         check_lan(network, used, fp, minerva)

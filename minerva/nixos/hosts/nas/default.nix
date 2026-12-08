@@ -39,10 +39,10 @@ in {
     networkConfig.IPv6AcceptRA = false;
   };
 
-  # Neither Vault nor CI can open a root shell here; only the YubiKeys in admin-keys.pub.
+  # Neither Vault nor CI can open a root shell here; only the YubiKeys in inventory/trust/admin-keys.pub.
   minerva.ssh = {
     trustVaultCA = false;
-    adminKeys = lib.filter (l: l != "" && !lib.hasPrefix "#" l) (lib.splitString "\n" (lib.fileContents ../../files/admin-keys.pub));
+    inherit (inventory) adminKeys;
   };
 
   minerva.monitoring.scrapeSources = [site.lan.network];

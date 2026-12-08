@@ -8,6 +8,9 @@ in
   // read ./vieta.json
   // read ./minerva.json
   // {
+    # The YubiKeys' root logins
+    adminKeys = builtins.filter (l: builtins.isString l && l != "" && builtins.substring 0 1 l != "#") (builtins.split "\n" (builtins.readFile ./trust/admin-keys.pub));
+
     # Interface addresses carry their prefix length: "194.28.99.178/27" -> "194.28.99.178".
     address = cidr: builtins.head (builtins.split "/" cidr);
 

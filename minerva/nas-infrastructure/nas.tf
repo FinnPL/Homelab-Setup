@@ -82,7 +82,7 @@ resource "proxmox_virtual_environment_vm" "nas" {
     # The bootstrap image takes the same YubiKeys as the installed system.
     user_account {
       username = "debian"
-      keys     = [for l in split("\n", file("${path.module}/../nixos/files/admin-keys.pub")) : l if l != "" && !startswith(l, "#")]
+      keys     = [for l in split("\n", file("${path.module}/../../inventory/trust/admin-keys.pub")) : l if l != "" && !startswith(l, "#")]
     }
   }
 

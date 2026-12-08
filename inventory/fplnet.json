@@ -2,6 +2,7 @@
   "inventory": {
     "fplnet": {
       "asn": 218255,
+      "sshPrincipal": "fplnet",
       "prefixes": {
         "aggregate": "2a0c:b641:f90::/44",
         "edgeAnycast": "2a0c:b641:f91::/48",
