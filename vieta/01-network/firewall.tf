@@ -1,7 +1,6 @@
 # Zone-based firewall:
 # - Default -> Athena only HTTPS (443), SMB (445), SSH (22)
 # - no other network reaches Athena (network isolation)
-# - Default -> Blocky (Athena LB) for DNS
 # - Default -> ntp1 for NTP
 # - Default -> JetKVM, all ports (HTTP UI and WebRTC video on UDP)
 # - only Athena reaches the AthenaLink VPN gateway (10.0.3.2)
@@ -49,26 +48,6 @@ resource "unifi_firewall_policy" "internal_to_athena" {
     matching_target    = "ANY"
     port_matching_type = "OBJECT"
     port_group_id      = unifi_firewall_group.athena_services.id
-  }
-}
-
-resource "unifi_firewall_policy" "internal_to_blocky" {
-  name                 = "tf-allow-internal-to-blocky"
-  action               = "ALLOW"
-  protocol             = "tcp_udp"
-  create_allow_respond = true
-
-  source = {
-    zone_id         = data.unifi_firewall_zone.internal.id
-    matching_target = "ANY"
-  }
-
-  destination = {
-    zone_id            = unifi_firewall_zone.athena_lan.id
-    matching_target    = "IP"
-    ips                = [local.athena.loadBalancerIPs.dns]
-    port_matching_type = "SPECIFIC"
-    port               = "53"
   }
 }
 

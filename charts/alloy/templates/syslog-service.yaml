@@ -5,7 +5,7 @@ metadata:
   name: alloy-syslog
   namespace: {{ .Release.Namespace }}
   annotations:
-    io.cilium/lb-ipam-ips: {{ printf "%s,%s" .Values.inventory.vieta.vlans.athena.loadBalancerIPs.syslog .Values.inventory.vieta.vlans.services.loadBalancerIPs.syslog | quote }}
+    io.cilium/lb-ipam-ips: {{ .Values.inventory.vieta.vlans.services.loadBalancerIPs.syslog | quote }}
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Cluster

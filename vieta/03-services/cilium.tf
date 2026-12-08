@@ -237,7 +237,7 @@ resource "kubectl_manifest" "cilium_l2_policy" {
       serviceSelector = {
         matchExpressions = [{ key = "lippok.dev/public", operator = "DoesNotExist" }]
       }
-      interfaces      = ["^end0$", "^ens18$", "^end0\\.30$", "^ens19$"]
+      interfaces      = ["^end0\\.30$", "^ens19$"]
       externalIPs     = true
       loadBalancerIPs = true
     }

@@ -12,13 +12,7 @@
         "athena": {
           "vlan": 20,
           "network": "10.10.1.0/24",
-          "gateway": "10.10.1.1",
-          "loadBalancers": "10.10.1.200/29",
-          "loadBalancerIPs": {
-            "gateway": "10.10.1.200",
-            "dns": "10.10.1.201",
-            "syslog": "10.10.1.202"
-          }
+          "gateway": "10.10.1.1"
         },
         "services": {
           "vlan": 30,
