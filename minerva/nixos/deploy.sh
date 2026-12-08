@@ -2,7 +2,7 @@
 # Deploy the NAS from your machine: ./deploy.sh            (switch to the new config)
 #                                   ./deploy.sh --dry-activate  (only show what would change)
 # The NAS builds its own system (remoteBuild), so this works from an ARM Mac. Root login there takes
-# only the YubiKeys (files/admin-keys.pub): one PIN + touch, the connection is reused for the rest.
+# only the YubiKeys (inventory/trust/admin-keys.pub): one PIN + touch, the connection is reused for the rest.
 # If the new config breaks the login, deploy-rs rolls the NAS back on its own.
 # The flake reads ../../inventory.
 set -euo pipefail

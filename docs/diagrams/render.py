@@ -761,10 +761,10 @@ def trust() -> Svg:
         s.text(ix + w + 10, y + 18, what, "s i2")
         s.path(ortho([(vx + vw, vy + vh / 2), (590, vy + vh / 2), (590, y + 14), (ix - 1, y + 14)], 6), "ln-vault", "vault")
 
-    # the NAS sits outside Vault on purpose
+    # the NAS sits outside Vault on purpose; everywhere else the YubiKeys are break-glass
     s.rect(ix, 246, 324, 54, "node-minerva", rx=8)
-    s.text(ix + 16, 269, "nas", "mono b")
-    s.text(ix + 16, 287, "YubiKey-only SSH", "s i2")
+    s.text(ix + 16, 269, "nas, routers, Vieta hosts", "b")
+    s.text(ix + 16, 287, "NAS: YubiKey only; elsewhere break-glass", "s i2")
     s.path(f"M226,273 L{ix - 1:g},273", "ln-minerva", "minerva")
     pill(s, 430, 273, "the key never leaves the YubiKey", "pill", "s i2")
     return s

@@ -14,12 +14,53 @@
     mode: "0644"
   register: vault_ssh_ca_key
 
+- name: Create the principal and key directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/ssh/auth_principals
+    - /etc/ssh/authorized_keys.d
+
+- name: Accept a certificate as root only with this site's principal
+  copy:
+    content: |
+      root
+      {{ vault_ssh_site_principal }}
+    dest: /etc/ssh/auth_principals/root
+    mode: "0644"
+  vars:
+    vault_ssh_site_principal: "{{ (lookup('file', playbook_dir ~ '/../../../inventory/vieta.json') | from_json).inventory.vieta.sshPrincipal }}"
+  register: vault_ssh_principals
+
 - name: Trust the Vault user CA for SSH logins
   copy:
-    content: "TrustedUserCAKeys /etc/ssh/vault_user_ca.pub\n"
+    content: |
+      TrustedUserCAKeys /etc/ssh/vault_user_ca.pub
+      AuthorizedPrincipalsFile /etc/ssh/auth_principals/%u
     dest: /etc/ssh/sshd_config.d/10-vault-user-ca.conf
     mode: "0644"
   register: vault_ssh_ca_conf
+
+# Break-glass: YubiKey
+- name: Install the YubiKey root keys
+  copy:
+    content: "{{ vault_ssh_admin_keys | map('regex_replace', '^', 'verify-required ') | join('\n') }}\n"
+    dest: /etc/ssh/authorized_keys.d/root
+    mode: "0644"
+  vars:
+    vault_ssh_admin_keys: >-
+      {{ lookup('file', playbook_dir ~ '/../../../inventory/trust/admin-keys.pub').splitlines()
+         | reject('match', '^(#|\\s*$)') | list }}
+  register: vault_ssh_admin_keys_file
+
+- name: Read root keys from the managed file too
+  copy:
+    content: "AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u\n"
+    dest: /etc/ssh/sshd_config.d/11-admin-keys.conf
+    mode: "0644"
+  register: vault_ssh_admin_keys_conf
 
 - name: Read the current host certificate
   include_tasks: ssh-host-cert-validity.yml
@@ -76,22 +117,30 @@
     mode: "0644"
   register: vault_ssh_host_cert_conf
 
+- name: Decide whether sshd needs a restart
+  set_fact:
+    vault_ssh_restart: >-
+      {{ [vault_ssh_ca_key, vault_ssh_ca_conf, vault_ssh_principals, vault_ssh_admin_keys_file,
+          vault_ssh_admin_keys_conf, vault_ssh_host_cert_key, vault_ssh_host_cert_conf]
+         | selectattr('changed', 'defined') | selectattr('changed') | list | length > 0 }}
+
 - name: Verify sshd config before reloading
   command: sshd -t
   changed_when: false
-  when: >-
-    vault_ssh_ca_key.changed or vault_ssh_ca_conf.changed
-    or (vault_ssh_host_cert_key.changed | default(false))
-    or vault_ssh_host_cert_conf.changed
+  when: vault_ssh_restart | bool
 
 - name: Restart sshd
   systemd:
     name: ssh
     state: restarted
-  when: >-
-    vault_ssh_ca_key.changed or vault_ssh_ca_conf.changed
-    or (vault_ssh_host_cert_key.changed | default(false))
-    or vault_ssh_host_cert_conf.changed
+  when: vault_ssh_restart | bool
+
+- name: Drop the SSH connection
+  meta: reset_connection
+
+- name: Log in again
+  command: "true"
+  changed_when: false
 
 - name: Re-read the host certificate after renewal
   include_tasks: ssh-host-cert-validity.yml

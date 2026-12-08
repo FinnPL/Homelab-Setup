@@ -120,13 +120,14 @@ Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/min
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/trust-dark.svg">
-  <img width="100%" alt="GitHub Actions jobs and External Secrets authenticate to Vault with short-lived tokens; Vault issues SSH client and host certificates, Talos and Kubernetes client certificates, AWS STS keys and kv secrets. The admin reaches the NAS with a YubiKey." src="docs/diagrams/trust-light.svg">
+  <img width="100%" alt="GitHub Actions jobs and External Secrets authenticate to Vault with short-lived tokens; Vault issues SSH client and host certificates, Talos and Kubernetes client certificates, AWS STS keys and kv secrets. The admin reaches the NAS with a YubiKey, and the routers and Vieta hosts with the same key when Vault is down." src="docs/diagrams/trust-light.svg">
 </picture>
 
 - The Vault server is deployed from [Vault-Deployment](https://github.com/FinnPL/Vault-Deployment); `vault/` here holds its auth methods, roles and engines.
 - No infrastructure credential is stored in GitHub. A job trades its OIDC token for a 20-minute Vault token scoped to its workflow.
 - Deploy roles are bound to `refs/heads/main`, so a pull request, which runs its own copy of a workflow, can only plan.
 - SSH is certificates both ways: a throwaway key signed per run, and host certificates that `ssh-cert-converge` renews every week.
+- Break-glass: the two YubiKeys that hold the NAS also log in as root on the routers.
 
 ## Guardrails
 
@@ -137,7 +138,7 @@ Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/min
 | Runtime | Tetragon tracing policies, observe only |
 | Edge | BCP 38 anti-spoofing, RPKI, prefix filters, receive limits |
 | Repository | Trivy to the Security tab, gitleaks, shellcheck, actionlint, codespell |
-| Access | SSH certificates from Vault, no static keys; the NAS takes YubiKeys only |
+| Access | SSH certificates from Vault, YubiKeys as break-glass; the NAS takes YubiKeys only |
 
 ---
 
