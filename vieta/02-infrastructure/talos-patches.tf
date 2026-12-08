@@ -119,29 +119,60 @@ locals {
     }
   }
 
-  talos_node_interfaces = merge(
-    # A VM's services leg is its second NIC, which Proxmox tags.
+  # The default route stays on Athena, but the LoadBalancer VIPs answer in the services VLAN:
+  services_table         = tostring(local.services_vlan_id)
+  services_rule_priority = tostring(1000 + local.services_vlan_id)
+  services_routes = [
+    { destination = local.services_subnet, table = local.services_table },
+    { gateway = local.vieta.vlans.services.gateway, table = local.services_table },
+  ]
+
+  talos_services_legs = merge(
+    # A VM's services leg is its second NIC, which Proxmox tags; it is found by MAC.
     {
       for name, node in local.talos_nodes : name => [
-        node.uplink,
-        { deviceSelector = { hardwareAddr = local.hosts[name].servicesMac }, addresses = [node.services] },
+        {
+          apiVersion = "v1alpha1"
+          kind       = "LinkAliasConfig"
+          name       = "services"
+          selector   = { match = "mac(link.permanent_addr) == \"${local.hosts[name].servicesMac}\"" }
+        },
+        {
+          apiVersion = "v1alpha1"
+          kind       = "LinkConfig"
+          name       = "services"
+          addresses  = [{ address = node.services }]
+          routes     = local.services_routes
+        },
       ] if node.kind == "vm"
     },
     # A Pi has a single NIC, so its services leg is a VLAN interface on it.
     {
       for name, node in local.talos_nodes : name => [
-        merge(node.uplink, { vlans = [{ vlanId = local.services_vlan_id, addresses = [node.services] }] }),
+        {
+          apiVersion = "v1alpha1"
+          kind       = "VLANConfig"
+          name       = "${node.uplink.interface}.${local.services_vlan_id}"
+          vlanID     = local.services_vlan_id
+          parent     = node.uplink.interface
+          addresses  = [{ address = node.services }]
+          routes     = local.services_routes
+        },
       ] if node.kind == "pi"
     },
   )
 
   talos_node_patches = {
-    for name, interfaces in local.talos_node_interfaces : name => yamlencode({
-      machine = {
-        network = {
-          interfaces = interfaces
-        }
-      }
-    })
+    for name, node in local.talos_nodes : name => concat(
+      [yamlencode({ machine = { network = { interfaces = [node.uplink] } } })],
+      [for doc in local.talos_services_legs[name] : yamlencode(doc)],
+      [yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "RoutingRuleConfig"
+        name       = local.services_rule_priority
+        src        = local.services_subnet
+        table      = local.services_table
+      })],
+    )
   }
 }
