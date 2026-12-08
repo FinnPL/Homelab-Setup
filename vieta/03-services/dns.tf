@@ -9,7 +9,7 @@ data "cloudflare_zone" "main" {
 resource "cloudflare_dns_record" "wildcard_homelab" {
   zone_id = data.cloudflare_zone.main.id
   name    = "*"
-  content = local.gateway_lb_ip
+  content = local.vieta.vlans.services.loadBalancerIPs.gateway
   type    = "A"
   proxied = false
   ttl     = 60

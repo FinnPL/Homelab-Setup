@@ -211,7 +211,7 @@ gatus:
 
       - name: "DNS Vieta"
         group: "DNS"
-        url: "{{ .Values.inventory.vieta.vlans.athena.loadBalancerIPs.dns }}"
+        url: "{{ .Values.inventory.vieta.vlans.services.loadBalancerIPs.dns }}"
         interval: 60s
         dns:
           query-name: "lippok.dev"

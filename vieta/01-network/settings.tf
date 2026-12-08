@@ -59,7 +59,7 @@ resource "unifi_setting" "site" {
   # Network app activity logs to Alloy's syslog VIP
   syslog = {
     enabled          = true
-    ip               = local.athena.loadBalancerIPs.syslog
+    ip               = local.services.loadBalancerIPs.syslog
     port             = 5142
     log_all_contents = false
     contents         = ["admin_activity", "client", "critical", "device", "security_detections", "triggers", "updates", "vpn"]

@@ -5,7 +5,7 @@ locals {
 
   # DHCP hands out .20 up to the address before the Cilium LB range.
   lb_first_host = tonumber(split(".", cidrhost(local.athena.loadBalancers, 0))[3])
-  blocky        = local.athena.loadBalancerIPs.dns
+  blocky        = local.services.loadBalancerIPs.dns
   ntp1          = local.vieta.hosts.ntp1.ipv4
 }
 

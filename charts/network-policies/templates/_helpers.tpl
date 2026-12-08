@@ -27,6 +27,7 @@
 {{- define "np.toGateway" -}}
 - toCIDR:
     - {{ .root.Values.inventory.vieta.vlans.athena.loadBalancerIPs.gateway }}/32
+    - {{ .root.Values.inventory.vieta.vlans.services.loadBalancerIPs.gateway }}/32
   toPorts:
     - ports:
         - port: "443"
