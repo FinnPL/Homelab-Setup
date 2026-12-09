@@ -43,6 +43,11 @@ in
       };
       mappings = lib.listToAttrs (map (s: lib.nameValuePair s.internal s.address) services);
     };
+    systemd.services.tayga.serviceConfig = {
+      PrivateUsers = lib.mkForce false;
+      CapabilityBoundingSet = lib.mkForce ["CAP_NET_ADMIN"];
+      AmbientCapabilities = ["CAP_NET_ADMIN"];
+    };
     networking.interfaces.${tun}.ipv4.routes =
       map (s: {
         address = s.internal;
