@@ -173,6 +173,13 @@ locals {
         src        = local.services_subnet
         table      = local.services_table
       })],
+      [yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "RoutingRuleConfig"
+        name       = tostring(tonumber(local.services_rule_priority) - 1)
+        dst        = local.k8s_pod_subnets[0]
+        table      = "main"
+      })],
     )
   }
 }
