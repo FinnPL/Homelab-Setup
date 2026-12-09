@@ -3,10 +3,8 @@ locals {
   athena   = local.vieta.vlans.athena
   services = local.vieta.vlans.services
 
-  # DHCP hands out .20 up to the address before the Cilium LB range.
-  lb_first_host = tonumber(split(".", cidrhost(local.athena.loadBalancers, 0))[3])
-  blocky        = local.services.loadBalancerIPs.dns
-  ntp1          = local.vieta.hosts.ntp1.ipv4
+  blocky = local.services.loadBalancerIPs.dns
+  ntp1   = local.vieta.hosts.ntp1.ipv4
 }
 
 resource "unifi_network" "athena" {
@@ -18,7 +16,7 @@ resource "unifi_network" "athena" {
   dhcp_server = {
     enabled = true
     start   = cidrhost(local.athena.network, 20)
-    stop    = cidrhost(local.athena.network, local.lb_first_host - 1)
+    stop    = cidrhost(local.athena.network, 199)
     ntp = {
       enabled = true
       servers = [local.ntp1]

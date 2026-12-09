@@ -317,7 +317,7 @@ def check_vieta(vieta):
         # One owner per fixed address in each VLAN.
         used[name] = {}
         claim(used[name], gw, f"{w}.gateway")
-        # A VLAN may hold a Cilium LoadBalancer range (Athena's until the split's phase 3 has moved it).
+        # A VLAN may hold a Cilium LoadBalancer range
         lbs[name] = None
         if "loadBalancers" in v:
             lbs[name] = net(f"{w}.loadBalancers", v["loadBalancers"], 4)
