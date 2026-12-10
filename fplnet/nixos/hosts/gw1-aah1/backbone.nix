@@ -111,7 +111,7 @@ in {
       chain prerouting {
         type filter hook prerouting priority mangle; policy accept;
         iifname "wg-er1-*" ct state new ct mark set iifname map { ${marks} }
-        iifname "${routers.gw1-aah1.uplink.interface}" ct direction reply ct mark != 0 meta mark set ct mark
+        iifname { "${routers.gw1-aah1.uplink.interface}", "services" } ct direction reply ct mark != 0 meta mark set ct mark
       }
     '';
   };

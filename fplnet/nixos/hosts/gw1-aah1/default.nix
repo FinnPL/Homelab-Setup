@@ -12,6 +12,8 @@
   siteServices = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.tcp or [])) services);
   siteUdp = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.udp or [])) services);
   set = lib.concatStringsSep ", ";
+  # The cluster sits behind both legs: Athena (nodeNetwork) and the services VLAN.
+  lan = ''{ "${host.uplink.interface}", "services" }'';
   proxyPorts = lib.mapAttrsToList (_: s: "${s.address} . ${toString s.proxyPort}") (lib.filterAttrs (_: s: s ? proxyPort) services);
 in {
   imports = [
@@ -30,7 +32,7 @@ in {
     hostName = "gw1-aah1";
     useHostResolvConf = false;
 
-    # Inbound to Athena: replies, ICMPv6 and the site services. SSH from the LAN only.
+    # Inbound to the cluster: replies, ICMPv6 and the site services. SSH from Athena only.
     firewall = {
       allowedTCPPorts = lib.mkForce [];
       interfaces.${host.uplink.interface}.allowedTCPPorts = [22];
@@ -38,15 +40,16 @@ in {
       extraForwardRules =
         ''
           iifname "${host.uplink.interface}" oifname "wg-er1-*" ip6 saddr { ${vieta.nodeNetwork}, ${vieta.podNetwork} } accept
+          iifname "services" oifname "wg-er1-*" ip6 saddr { ${vieta.vlans.services.ipv6Network}, ${vieta.podNetwork} } accept
         ''
         + lib.optionalString (siteServices != []) ''
-          iifname "wg-er1-*" oifname "${host.uplink.interface}" ip6 daddr . tcp dport { ${lib.concatStringsSep ", " siteServices} } accept
+          iifname "wg-er1-*" oifname ${lan} ip6 daddr . tcp dport { ${lib.concatStringsSep ", " siteServices} } accept
         ''
         + lib.optionalString (proxyPorts != []) ''
-          iifname "wg-er1-*" oifname "${host.uplink.interface}" ip6 saddr ${fplnet.prefixes.edges} ip6 daddr . tcp dport { ${lib.concatStringsSep ", " proxyPorts} } accept
+          iifname "wg-er1-*" oifname ${lan} ip6 saddr ${fplnet.prefixes.edges} ip6 daddr . tcp dport { ${lib.concatStringsSep ", " proxyPorts} } accept
         ''
         + lib.optionalString (siteUdp != []) ''
-          iifname "wg-er1-*" oifname "${host.uplink.interface}" ip6 daddr . udp dport { ${set siteUdp} } accept
+          iifname "wg-er1-*" oifname ${lan} ip6 daddr . udp dport { ${set siteUdp} } accept
         '';
     };
 
@@ -65,8 +68,8 @@ in {
 
   services.openssh.startWhenNeeded = false;
 
-  # The cluster sits on the LAN side.
-  fplnet.monitoring.extraInterfaces = [host.uplink.interface];
+  # Prometheus scrapes from the cluster, behind either leg.
+  fplnet.monitoring.extraInterfaces = [host.uplink.interface "services"];
 
   zramSwap.enable = lib.mkForce false;
 

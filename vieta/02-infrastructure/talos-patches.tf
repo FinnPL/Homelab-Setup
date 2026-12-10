@@ -103,14 +103,15 @@ locals {
     ]
   }
 
-  # Athena has no router advertisements, so each node's uplink gets a static IPv6 address,
-  # f94:20::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same),
-  # with gw1-aah1 as its default route.
+  # Neither VLAN has router advertisements, so each node gets a static IPv6 address in both,
+  # <VLAN /64>::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same),
+  # with gw1-aah1 on Athena as its default route.
   talos_nodes = {
     for name, kind in local.talos_node_kinds : name => {
-      kind     = kind
-      ip       = local.hosts[name].ipv4
-      services = "${local.hosts[name].services}/${split("/", local.services_subnet)[1]}"
+      kind      = kind
+      ip        = local.hosts[name].ipv4
+      services  = "${local.hosts[name].services}/${split("/", local.services_subnet)[1]}"
+      services6 = "${trimsuffix(local.vieta.vlans.services.ipv6Network, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"
       uplink = {
         interface = local.talos_kinds[kind].nic
         addresses = ["${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"]
@@ -141,7 +142,7 @@ locals {
           apiVersion = "v1alpha1"
           kind       = "LinkConfig"
           name       = "services"
-          addresses  = [{ address = node.services }]
+          addresses  = [{ address = node.services }, { address = node.services6 }]
           routes     = local.services_routes
         },
       ] if node.kind == "vm"
@@ -155,7 +156,7 @@ locals {
           name       = "${node.uplink.interface}.${local.services_vlan_id}"
           vlanID     = local.services_vlan_id
           parent     = node.uplink.interface
-          addresses  = [{ address = node.services }]
+          addresses  = [{ address = node.services }, { address = node.services6 }]
           routes     = local.services_routes
         },
       ] if node.kind == "pi"
