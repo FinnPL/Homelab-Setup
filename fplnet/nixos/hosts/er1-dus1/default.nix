@@ -7,7 +7,7 @@ in {
     ./bgp.nix
     ./route64.nix
     ./locix.nix
-    ./backbone.nix
+    ../../modules/backbone.nix
     ../../modules/base.nix
     ../../modules/rpki.nix
     ../../modules/bgp-filters.nix
