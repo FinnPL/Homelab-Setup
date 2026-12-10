@@ -18,6 +18,14 @@ locals {
   trunk_excluded = [unifi_network.default.id, data.unifi_network.management.id]
 }
 
+resource "unifi_port_profile" "services" {
+  name                  = "Services (Terraform)"
+  forward               = "native"
+  tagged_vlan_mgmt      = "block_all"
+  poe_mode              = "off"
+  native_networkconf_id = unifi_network.services.id
+}
+
 resource "unifi_port_profile" "athena_services" {
   name                     = "Athena + Services (Terraform)"
   forward                  = "customize"
@@ -117,7 +125,7 @@ resource "unifi_device" "flex_25g" {
     port_profile_id = unifi_port_profile.athena_poe.id
   }
 
-  # ntp1 (CM4): onboard Ethernet on 5 (PoE), i210 on 6
+  # ntp1 (CM4): onboard Ethernet on 5 (PoE, management on Athena), i210 on 6 (NTP in the services VLAN)
   port_override {
     index           = 5
     name            = "tf-Port5"
@@ -127,7 +135,7 @@ resource "unifi_device" "flex_25g" {
   port_override {
     index           = 6
     name            = "tf-Port6"
-    port_profile_id = unifi_port_profile.athena.id
+    port_profile_id = unifi_port_profile.services.id
   }
 }
 

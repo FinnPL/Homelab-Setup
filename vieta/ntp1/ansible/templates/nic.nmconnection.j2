@@ -8,8 +8,8 @@ autoconnect=true
 
 [ipv4]
 method=manual
-address1={{ item.ipv4 }}/{{ lan_prefix }},{{ lan.gateway }}
-dns={{ lan.gateway }};
+address1={{ item.ipv4 }}/{{ item.vlan.network | split('/') | last }},{{ item.vlan.gateway }}
+dns={{ item.vlan.gateway }};
 {% if item.table is defined %}
 route-table={{ item.table }}
 routing-rule1=priority 100 from {{ item.ipv4 }} table {{ item.table }}
@@ -18,9 +18,13 @@ routing-rule1=priority 100 from {{ item.ipv4 }} table {{ item.table }}
 [ipv6]
 {% if item.ipv6 is defined %}
 method=manual
-address1={{ item.ipv6 }}/64,{{ item.gateway6 }}
+{% for a in item.ipv6 %}
+address{{ loop.index }}={{ a }}{{ (',' ~ item.gateway6) if loop.first else '' }}
+{% endfor %}
 route-table={{ item.table }}
-routing-rule1=priority 100 from {{ item.ipv6 }} table {{ item.table }}
+{% for a in item.ipv6 %}
+routing-rule{{ loop.index }}=priority 100 from {{ a | split('/') | first }} table {{ item.table }}
+{% endfor %}
 {% else %}
 method=disabled
 {% endif %}

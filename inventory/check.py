@@ -245,7 +245,6 @@ def check_fplnet(fp, vieta):
             seen[v] = e
 
     pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
-    nodes = net("vieta.nodeNetwork", vieta["nodeNetwork"], 6, 64)
     host_udp = {}
     for name, s in fp["siteServices"].items():
         w = f"siteServices.{name}"
@@ -254,10 +253,19 @@ def check_fplnet(fp, vieta):
             h = vieta["hosts"].get(s["host"])
             if not name.endswith(".fplnet.net"):
                 fail(w, "a host's service is named in fplnet.net")
+            # The address belongs to the service, not to the host's link, so it stays when the host moves
+            # (the NTP pool knows it); gw1 routes it to the host's address in its VLAN's /64.
             if h is None:
                 fail(f"{w}.host", f"{s['host']!r} is not in vieta.hosts")
-            elif a and nodes and a != nodes.network_address + int(h["ipv4"].split(".")[3], 16):
-                fail(f"{w}.address", f"{s['host']} is at {nodes.network_address}{h['ipv4'].split('.')[3]}")
+            elif "ipv6Network" not in vieta["vlans"].get(h.get("vlan", "athena"), {}):
+                fail(f"{w}.host", f"{s['host']} sits in a VLAN without an ipv6Network")
+            if a and vieta_prefix and a not in vieta_prefix:
+                fail(f"{w}.address", f"{a} is outside {vieta_prefix}")
+            links = [("podNetwork", vieta["podNetwork"]), ("publicServicePool", vieta["publicServicePool"])]
+            links += [(f"vlans.{k}.ipv6Network", v["ipv6Network"]) for k, v in vieta["vlans"].items() if "ipv6Network" in v]
+            for k, n in links:
+                if a and a in ipaddress.ip_network(n):
+                    fail(f"{w}.address", f"{a} is inside vieta.{k}")
         else:
             if not name.endswith(".lippok.dev"):
                 fail(w, "only lippok.dev names")
@@ -281,6 +289,13 @@ def check_fplnet(fp, vieta):
                 if port in host_udp:
                     fail(f"{w}.udp", f"{port} is already forwarded to {host_udp[port]}")
                 host_udp[port] = name
+
+    # The NTP pool knows these addresses: a host service's IPv6 and the edges' IPv4 that translate it.
+    ntp_v6 = {s["address"] for s in fp["siteServices"].values() if "host" in s and 123 in s.get("udp", [])}
+    edge_v4 = {r["uplink"]["v4"].split("/")[0] for n, r in fp["routers"].items() if n.startswith("er")} if ntp_v6 else set()
+    for p in fp["ntpPool"]:
+        if p not in ntp_v6 | edge_v4:
+            fail("ntpPool", f"{p} is in the NTP pool but no longer serves NTP: pool addresses never change")
 
 
 def check_ssh_principals(fp, vieta):
@@ -370,12 +385,20 @@ def check_vieta(vieta):
             fail(w, "a Talos node is <role><n> (cp1, pi1), another host a lower-case name")
         if k8s and not re.fullmatch(r"talos-[a-z0-9]{3}-[a-z0-9]{3}", h["k8sNode"]):
             fail(f"{w}.k8sNode", f"{h['k8sNode']!r} is not a Talos node name")
+        # A host sits on Athena unless it names the VLAN it serves in (then it has no leg on Athena).
+        vlan = h.get("vlan", "athena")
+        if vlan not in nets:
+            fail(f"{w}.vlan", f"{vlan!r} is not a vieta VLAN")
+            vlan = "athena"
+        home = nets[vlan]
         a = addr(f"{w}.ipv4", h["ipv4"], 4)
-        if a and network and (a not in network or a in (network.network_address, network.broadcast_address)):
-            fail(f"{w}.ipv4", f"{a} is not a host address in {network}")
-        if a and lbs["athena"] and a in lbs["athena"]:
-            fail(f"{w}.ipv4", f"{a} is in the LoadBalancer range {lbs['athena']}")
-        claim(used["athena"], a, w)
+        if a and home and (a not in home or a in (home.network_address, home.broadcast_address)):
+            fail(f"{w}.ipv4", f"{a} is not a host address in {home}")
+        if a and lbs[vlan] and a in lbs[vlan]:
+            fail(f"{w}.ipv4", f"{a} is in the LoadBalancer range {lbs[vlan]}")
+        claim(used[vlan], a, w)
+        if vlan != "athena" and "services" in h:
+            fail(f"{w}.services", "only a host on Athena has a services leg")
         # A host's leg in the services VLAN keeps the last octet of its Athena address.
         if "services" in h:
             sa = addr(f"{w}.services", h["services"], 4)

@@ -1,7 +1,7 @@
 # Zone-based firewall:
 # - Default -> Athena only HTTPS (443), SMB (445), SSH (22)
 # - no other network reaches Athena (network isolation)
-# - Default -> ntp1 for NTP
+# - Default and Athena -> ntp1 (services VLAN) for NTP
 # - Default -> JetKVM, all ports (HTTP UI and WebRTC video on UDP)
 # - only Athena reaches the AthenaLink VPN gateway (10.0.3.2)
 # - tf-Services (VLAN 30) is its own zone; it reaches nothing internal yet
@@ -123,7 +123,27 @@ resource "unifi_firewall_policy" "internal_to_ntp1" {
   }
 
   destination = {
-    zone_id            = unifi_firewall_zone.athena_lan.id
+    zone_id            = unifi_firewall_zone.services.id
+    matching_target    = "IP"
+    ips                = [local.ntp1]
+    port_matching_type = "SPECIFIC"
+    port               = "123"
+  }
+}
+
+resource "unifi_firewall_policy" "athena_to_ntp1" {
+  name                 = "tf-allow-athena-to-ntp1"
+  action               = "ALLOW"
+  protocol             = "udp"
+  create_allow_respond = true
+
+  source = {
+    zone_id         = unifi_firewall_zone.athena_lan.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id            = unifi_firewall_zone.services.id
     matching_target    = "IP"
     ips                = [local.ntp1]
     port_matching_type = "SPECIFIC"
