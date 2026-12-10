@@ -40,7 +40,7 @@ A **Tecmojo 10" 9U**, with the logo covered over with vinyl for a cleaner look (
 | --- | --- | --- |
 | UniFi Cloud Gateway Ultra (UCG-Ultra) | Router, UniFi controller | 1 |
 | UniFi USW Flex 2.5G 8 PoE | Core switch, fed by the 210 W PSU, powers the USW Ultra over PoE | 1 |
-| UniFi USW Ultra | Athena switch, powers the Pi cluster over PoE | 1 |
+| UniFi USW Ultra | Cluster switch (Athena and services VLANs), powers the Pi cluster over PoE | 1 |
 | Keystone patch panel | Front patch panel for clean cabling | 1 |
 
 ### Power & cooling
