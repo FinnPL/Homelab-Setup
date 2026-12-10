@@ -139,6 +139,7 @@ restore_rosenpass() {
       new=$(mktemp -d)
       trap "rm -rf $new" EXIT
       tar xzf - -C "$new"
+      cd "$new"
       state=/var/lib/rosenpass psk=/run/fplnet-rosenpass changed=
       install -d -m 755 "$state" "$state/peers"
       install -d -m 770 -g systemd-network "$psk"
