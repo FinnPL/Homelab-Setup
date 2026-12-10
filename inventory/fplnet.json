@@ -157,6 +157,7 @@
         },
         "er1-ams1/gw1-aah1": {
           "port": 51822,
+          "rosenpass": true,
           "gatewayPort": 51836,
           "addresses": {
             "er1-ams1": "2a0c:b641:f99:1000::",
@@ -165,6 +166,7 @@
         },
         "er1-fra1/gw1-aah1": {
           "port": 51822,
+          "rosenpass": true,
           "gatewayPort": 51831,
           "addresses": {
             "er1-fra1": "2a0c:b641:f9a:1000::",
