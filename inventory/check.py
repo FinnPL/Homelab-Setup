@@ -260,6 +260,13 @@ def check_fplnet(fp, vieta):
     for end, used in ports.items():
         if rp in used:
             fail("rosenpassPort", f"{end} already listens on {rp} for {used[rp]}")
+    # Vieta's way out drops UDP whose source and destination port are equal (2026-12-10).
+    gp = fp["rosenpassGatewayPort"]
+    if not isinstance(gp, int) or not 1024 <= gp <= 65535 or gp == rp:
+        fail("rosenpassGatewayPort", f"{gp!r} is not a port other than rosenpassPort")
+    for end, used in ports.items():
+        if end.startswith("gw") and gp in used:
+            fail("rosenpassGatewayPort", f"{end} already listens on {gp} for {used[gp]}")
 
     pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
     host_udp = {}

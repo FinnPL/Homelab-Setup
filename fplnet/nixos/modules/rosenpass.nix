@@ -7,8 +7,12 @@
   ...
 }: let
   inherit (inventory) address;
-  inherit (inventory.fplnet) routers links rosenpassPort;
+  inherit (inventory.fplnet) routers links rosenpassPort rosenpassGatewayPort;
   host = config.networking.hostName;
+  listenPort =
+    if lib.hasPrefix "gw" host
+    then rosenpassGatewayPort
+    else rosenpassPort;
 
   stateDir = "/var/lib/rosenpass";
   pskDir = "/run/fplnet-rosenpass";
@@ -43,7 +47,7 @@ in {
       message = "${h} runs Rosenpass on a backbone link but has no rosenpassKey in inventory/fplnet.json.";
     }) ([host] ++ peers);
 
-    networking.firewall.allowedUDPPorts = [rosenpassPort];
+    networking.firewall.allowedUDPPorts = [listenPort];
 
     users.users.rosenpass = {
       isSystemUser = true;
@@ -85,7 +89,7 @@ in {
       settings = {
         secret_key = "${stateDir}/secret.key";
         public_key = "${stateDir}/public.key";
-        listen = ["0.0.0.0:${toString rosenpassPort}"];
+        listen = ["0.0.0.0:${toString listenPort}"];
         peers =
           map (peer: {
             public_key = peerKey peer;

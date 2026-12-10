@@ -120,6 +120,7 @@
         }
       },
       "rosenpassPort": 51841,
+      "rosenpassGatewayPort": 51842,
       "links": {
         "er1-dus1/er1-ams1": {
           "port": 51821,
