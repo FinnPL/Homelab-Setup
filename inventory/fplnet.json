@@ -123,6 +123,7 @@
       "links": {
         "er1-dus1/er1-ams1": {
           "port": 51821,
+          "rosenpass": true,
           "addresses": {
             "er1-dus1": "2a0c:b641:f98:1001::",
             "er1-ams1": "2a0c:b641:f98:1001::1"
