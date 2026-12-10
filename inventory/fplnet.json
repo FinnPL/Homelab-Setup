@@ -139,6 +139,7 @@
         },
         "er1-dus1/gw1-aah1": {
           "port": 51822,
+          "rosenpass": true,
           "gatewayPort": 51832,
           "addresses": {
             "er1-dus1": "2a0c:b641:f98:1000::",
