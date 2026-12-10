@@ -11,56 +11,23 @@
   fra1 = links."er1-fra1/gw1-aah1".addresses;
 
   # Talos nodes by the last octet of their Athena IPv4 address, which is also the host part of
-  # their IPv6 address in each VLAN, <VLAN /64>::<octet> (vieta/02-infrastructure/talos-patches.tf).
+  # their IPv6 address in the services VLAN, f94:30::<octet> (vieta/02-infrastructure/talos-patches.tf).
   k8sNodes = lib.mapAttrs' (_: h: lib.nameValuePair (lib.last (lib.splitString "." h.ipv4)) h.k8sNode) (lib.filterAttrs (_: h: h ? k8sNode) vieta.hosts);
-  nodeAddress = network: octet: "${lib.removeSuffix "/64" network}${octet}";
-
-  # gw1-aah1 peers with every node in each VLAN it routes.
-  legs = [
-    {
-      template = "k8s";
-      interface = host.uplink.interface;
-      local = host.uplink.v6;
-      network = vieta.nodeNetwork;
-    }
-    {
-      template = "k8s_svc";
-      interface = "services";
-      local = host.interfaces.services.v6;
-      network = vieta.vlans.services.ipv6Network;
-    }
-  ];
-
-  # Cilium only dials out, so gw1 waits.
-  k8sTemplate = leg: ''
-    template bgp ${leg.template} {
-      local ${address leg.local} as OWN_AS;
-      direct;
-      passive on;
-      hold time 9;
-      keepalive time 3;
-      graceful restart on;
-    }
-  '';
+  nodeAddress = octet: "${lib.removeSuffix "/64" vieta.vlans.services.ipv6Network}${octet}";
 
   # A node may announce its pod /64 and LoadBalancer /128s from f94:8000::/64 and the f92 site anycast.
-  k8sSessions = leg:
-    lib.concatStrings (lib.mapAttrsToList (octet: name: ''
-        protocol bgp ${leg.template}_${octet} from ${leg.template} {
-          description "${name}";
-          neighbor ${nodeAddress leg.network octet} as K8S_AS;
-          ipv6 {
-            import where net ~ [ ${vieta.podNetwork}{64,64}, ${vieta.publicServicePool}{128,128}, ${prefixes.siteAnycast}{128,128} ];
-            import limit 32 action block;
-            export none;
-          };
-        }
-      '')
-      k8sNodes);
-
-  k8sInput = leg: ''
-    iifname "${leg.interface}" ip6 saddr { ${lib.concatMapStringsSep ", " (nodeAddress leg.network) (lib.attrNames k8sNodes)} } tcp dport 179 accept
-  '';
+  k8sSessions = lib.concatStrings (lib.mapAttrsToList (octet: name: ''
+      protocol bgp k8s_svc_${octet} from k8s_svc {
+        description "${name}";
+        neighbor ${nodeAddress octet} as K8S_AS;
+        ipv6 {
+          import where net ~ [ ${vieta.podNetwork}{64,64}, ${vieta.publicServicePool}{128,128}, ${prefixes.siteAnycast}{128,128} ];
+          import limit 32 action block;
+          export none;
+        };
+      }
+    '')
+    k8sNodes);
 in {
   services.bird = {
     enable = true;
@@ -135,21 +102,29 @@ in {
         neighbor ${fra1.er1-fra1} as OWN_AS;
       }
 
-      # Cilium on each Talos node.
-      ${lib.concatMapStrings (leg: k8sTemplate leg + k8sSessions leg) legs}
+      # Cilium on each Talos node, over the services VLAN. Cilium only dials out, so gw1 waits.
+      template bgp k8s_svc {
+        local ${address host.interfaces.services.v6} as OWN_AS;
+        direct;
+        passive on;
+        hold time 9;
+        keepalive time 3;
+        graceful restart on;
+      }
+
+      ${k8sSessions}
     '';
   };
 
-  networking.firewall.extraInputRules =
-    ''
-      iifname "wg-er1-dus1" ip6 saddr ${dus1.er1-dus1} tcp dport 179 accept
-      iifname "wg-er1-dus1" ip6 saddr ${dus1.er1-dus1} udp dport 3784 accept
-      iifname "wg-er1-ams1" ip6 saddr ${ams1.er1-ams1} tcp dport 179 accept
-      iifname "wg-er1-ams1" ip6 saddr ${ams1.er1-ams1} udp dport 3784 accept
-      iifname "wg-er1-fra1" ip6 saddr ${fra1.er1-fra1} tcp dport 179 accept
-      iifname "wg-er1-fra1" ip6 saddr ${fra1.er1-fra1} udp dport 3784 accept
-    ''
-    + lib.concatMapStrings k8sInput legs;
+  networking.firewall.extraInputRules = ''
+    iifname "wg-er1-dus1" ip6 saddr ${dus1.er1-dus1} tcp dport 179 accept
+    iifname "wg-er1-dus1" ip6 saddr ${dus1.er1-dus1} udp dport 3784 accept
+    iifname "wg-er1-ams1" ip6 saddr ${ams1.er1-ams1} tcp dport 179 accept
+    iifname "wg-er1-ams1" ip6 saddr ${ams1.er1-ams1} udp dport 3784 accept
+    iifname "wg-er1-fra1" ip6 saddr ${fra1.er1-fra1} tcp dport 179 accept
+    iifname "wg-er1-fra1" ip6 saddr ${fra1.er1-fra1} udp dport 3784 accept
+    iifname "services" ip6 saddr { ${lib.concatMapStringsSep ", " nodeAddress (lib.attrNames k8sNodes)} } tcp dport 179 accept
+  '';
 
   systemd.network.networks."05-lo" = {
     matchConfig.Name = "lo";

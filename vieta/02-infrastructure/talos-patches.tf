@@ -8,8 +8,9 @@ locals {
 
   k8s_cluster_dns = [cidrhost(local.k8s_service_subnets[0], 10)]
 
-  vieta_v6_lan     = local.vieta.nodeNetwork
-  vieta_v6_gateway = split("/", local.gw1_aah1.uplink.v6)[0]
+  # A node's IPv6 lives in the services VLAN, routed by gw1-aah1.
+  vieta_v6_nodes   = local.vieta.vlans.services.ipv6Network
+  vieta_v6_gateway = split("/", local.gw1_aah1.interfaces.services.v6)[0]
 
   talos_base_patches = [
     # Accept Vault-issued client certificates.
@@ -50,7 +51,7 @@ locals {
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
       nodeIP = {
-        validSubnets = [local.athena_subnet, local.vieta_v6_lan]
+        validSubnets = [local.athena_subnet, local.vieta_v6_nodes]
       }
     }),
     yamlencode({
@@ -105,7 +106,7 @@ locals {
 
   # Neither VLAN has router advertisements, so each node gets a static IPv6 address in both,
   # <VLAN /64>::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same),
-  # with gw1-aah1 on Athena as its default route.
+  # with gw1-aah1 in the services VLAN as its default route. The Athena address goes with Athena's IPv6.
   talos_nodes = {
     for name, kind in local.talos_node_kinds : name => {
       kind      = kind
@@ -115,17 +116,18 @@ locals {
       uplink = {
         interface = local.talos_kinds[kind].nic
         addresses = ["${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"]
-        routes    = [{ network = "::/0", gateway = local.vieta_v6_gateway }]
       }
     }
   }
 
-  # The default route stays on Athena, but the LoadBalancer VIPs answer in the services VLAN:
+  # The IPv4 default route stays on Athena, but the LoadBalancer VIPs answer in the services VLAN.
+  # IPv6 has its default route here, in the main table.
   services_table         = tostring(local.services_vlan_id)
   services_rule_priority = tostring(1000 + local.services_vlan_id)
   services_routes = [
     { destination = local.services_subnet, table = local.services_table },
     { gateway = local.vieta.vlans.services.gateway, table = local.services_table },
+    { gateway = local.vieta_v6_gateway },
   ]
 
   talos_services_legs = merge(
