@@ -70,7 +70,8 @@ Photos, hardware and the live app inventory: [lippok.dev/vieta](https://lippok.d
 <a href="vieta/physical-setup.md"><img align="right" height="250" hspace="10" src="docs/vieta-rack.jpg" alt="The Vieta rack from the front: UniFi gateway and switches, patch panel, the three Raspberry Pi workers and the Intel NUC"></a>
 
 - **Talos** on Proxmox and three Pis, API only. Postgres gets its own tainted VM; everything else stores on NFS to spare the Pis' SD cards.
-- **Cilium** replaces kube-proxy. It announces LoadBalancer IPs on the LAN, and pod and public service routes to gw1-aah1 over BGP. Ingress is Gateway API with a wildcard certificate.
+- **Two VLANs:** Athena (VLAN 20) is management and IPv4 only: Talos and Kubernetes APIs, SSH, Proxmox, the KVM. Workloads live in the services VLAN (VLAN 30): LoadBalancer IPs, BGP to gw1-aah1, NTP and all IPv6.
+- **Cilium** replaces kube-proxy. It announces LoadBalancer IPs in the services VLAN, and pod and public service routes to gw1-aah1 over BGP. Ingress is Gateway API with a wildcard certificate.
 - **Default deny** in both directions. Every allow lives in `charts/network-policies`.
 - **A new service** is `charts/<name>/`, `vieta/apps/<name>.yaml` and its network policy. A database, a Vault secret and a route are one template each ([`charts/gatus/templates`](charts/gatus/templates)).
 - **Rack:** a 10" mini rack, Pis powered over PoE, 3D-printed mounts; parts, layout and power in [`vieta/physical-setup.md`](vieta/physical-setup.md).

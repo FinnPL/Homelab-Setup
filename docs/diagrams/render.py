@@ -664,7 +664,7 @@ STACK = [
     ("vieta/02-infrastructure", "terraform + ansible",
      ["Talos control plane (VM)", "Talos DB worker (VM)", "3 × Talos on Pi 4", "gw1-aah1 (LXC)", "nfs (LXC)", "win (VM)"]),
     ("vieta/01-network", "terraform",
-     ["VLAN 20 Athena", "zone firewall", "DHCP + local DNS"]),
+     [*(f"VLAN {v['vlan']} {name.capitalize()}" for name, v in VIETA["vlans"].items()), "zone firewall", "DHCP + local DNS"]),
     ("vieta/physical-setup.md", "hardware",
      ["Intel NUC (Proxmox)", "3 × Raspberry Pi 4", "UCG Ultra", "USW Flex 2.5G", "USW Ultra", "JetKVM"]),
 ]
