@@ -156,7 +156,7 @@ restore_rosenpass() {
         chgrp systemd-network "$p.new"
         mv "$p.new" "$p"
       done
-      [ -z "$changed" ] || systemctl try-restart rosenpass.service' \
+      [ -z "$changed" ] || ! systemctl -q is-active rosenpass.service || systemctl restart rosenpass.service' \
     || error "Could not restore the Rosenpass keys on $host."
   rm -rf "$dir"
 }
