@@ -99,10 +99,12 @@ Prefixes, peering and BGP communities on [fplnet.net](https://fplnet.net); live 
 
 - **Routing:** BIRD 3, import filters after the NLNOG guide, RPKI origin validation from two Routinators, BCP 38 source filtering, receive limits on every session.
 - **Rollout:** deploy-rs, one router at a time; each waits until its BGP sessions are back up.
-- **Keys:** WireGuard and BGP secrets stay in Vault and reach a router right before its switch.
+- **Keys:** WireGuard, Rosenpass and BGP secrets stay in Vault and reach a router right before its switch; the public keys are pinned in the inventory.
+- **Post-quantum backbone:** [Rosenpass](https://rosenpass.eu) gives every backbone tunnel a fresh preshared key every two minutes (Classic McEliece and Kyber).
 - **IPv4 by name or port:** each edge has one IPv4 address, so HAProxy routes TCP by SNI and UDP goes by port. IPv6 is routed by address.
 - **UDP over IPv4:** the edge DNATs the port into Tayga SIIT, which maps the client into the edge's `:64::/96`, so the backbone stays IPv6-only ([`site-nat.nix`](fplnet/nixos/modules/site-nat.nix)).
 - **Symmetric paths:** replies leave through the edge a connection came in on, and gw1-aah1 dials each edge from a fixed port, so the return path stays the same.
+- **Fallback:** the edges pass each other the site routes they have from gw1-aah1 at a lower preference, so an edge whose own tunnel is down still reaches Vieta through another edge.
 - **DNS relay:** Blocky filters, Unbound validates and forwards over DoT through a VPN, so the upstream resolver never sees who asked. The full path is on [lippok.dev/dns](https://lippok.dev/dns).
 
 ## Minerva
