@@ -21,6 +21,7 @@ in {
     ./bgp.nix
     ./backbone.nix
     ../../modules/base.nix
+    ../../modules/rosenpass.nix
   ];
 
   proxmoxLXC = {

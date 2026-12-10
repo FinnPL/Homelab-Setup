@@ -168,6 +168,8 @@ def check_fplnet(fp, vieta):
         if key in keys:
             fail(f"{w}.wireguard", f"same key as {keys[key]}")
         keys[key] = name
+        if "rosenpassKey" in r and not re.fullmatch(r"[0-9a-f]{64}", r["rosenpassKey"]):
+            fail(f"{w}.rosenpassKey", f"{r['rosenpassKey']!r} is not the sha256 of a Rosenpass public key")
 
         try:
             ssh = ipaddress.ip_address(r["ssh"])
@@ -214,6 +216,13 @@ def check_fplnet(fp, vieta):
                 if port in ports.get(end, {}):
                     fail(f"{w}.port", f"{end} already listens on {port} for {ports[end][port]}")
                 ports.setdefault(end, {})[port] = key
+        if "rosenpass" in link:
+            if not isinstance(link["rosenpass"], bool):
+                fail(f"{w}.rosenpass", "is true or false")
+            elif link["rosenpass"]:
+                for end in ends:
+                    if "rosenpassKey" not in routers[end]:
+                        fail(f"{w}.rosenpass", f"{end} has no rosenpassKey")
         if b.startswith("gw"):
             gport = link.get("gatewayPort")
             if not isinstance(gport, int) or not 1024 <= gport <= 65535:
@@ -244,6 +253,14 @@ def check_fplnet(fp, vieta):
                 fail(w, f"{v} is also an address of {seen[v]}")
             seen[v] = e
 
+    # Every router runs Rosenpass on one port, next to its WireGuard ports.
+    rp = fp["rosenpassPort"]
+    if not isinstance(rp, int) or not 1024 <= rp <= 65535:
+        fail("rosenpassPort", f"{rp!r} is not a port")
+    for end, used in ports.items():
+        if rp in used:
+            fail("rosenpassPort", f"{end} already listens on {rp} for {used[rp]}")
+
     pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
     nodes = net("vieta.nodeNetwork", vieta["nodeNetwork"], 6, 64)
     host_udp = {}
@@ -272,9 +289,9 @@ def check_fplnet(fp, vieta):
         if "proxyPort" in s and not (isinstance(s["proxyPort"], int) and s["proxyPort"] not in tcp):
             fail(f"{w}.proxyPort", "must be a port not already in tcp")
         # The edges forward a host's UDP port on their own IPv4, so two hosts cannot share one,
-        # and none may take a port the edge uses itself: HTTP/3 on 443, the backbone's WireGuard.
+        # and none may take a port the edge uses itself: HTTP/3 on 443, the backbone's WireGuard and Rosenpass.
         if "host" in s:
-            edge_udp = {443} | {link["port"] for link in fp["links"].values() if "port" in link}
+            edge_udp = {443, rp} | {link["port"] for link in fp["links"].values() if "port" in link}
             for port in udp:
                 if port in edge_udp:
                     fail(f"{w}.udp", f"{port} is used by the edges themselves")

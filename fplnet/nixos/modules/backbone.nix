@@ -41,7 +41,8 @@
           // lib.optionalAttrs (lib.hasPrefix "er" peer) {
             Endpoint = "${address routers.${peer}.uplink.v4}:${toString port}";
             PersistentKeepalive = 25;
-          })
+          }
+          // config.fplnet.rosenpass.psk peer)
       ];
     };
 

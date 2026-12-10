@@ -1,5 +1,6 @@
 # Tunnels to every edge. A connection that came in through one leaves through it again.
 {
+  config,
   inventory,
   lib,
   ...
@@ -28,12 +29,13 @@
         ListenPort = listenPort;
       };
       wireguardPeers = [
-        {
-          PublicKey = publicKey;
-          AllowedIPs = ["::/0"];
-          Endpoint = endpoint;
-          PersistentKeepalive = 25;
-        }
+        ({
+            PublicKey = publicKey;
+            AllowedIPs = ["::/0"];
+            Endpoint = endpoint;
+            PersistentKeepalive = 25;
+          }
+          // config.fplnet.rosenpass.psk (lib.removePrefix "wg-" name))
       ];
     };
 
