@@ -14,6 +14,10 @@
   set = lib.concatStringsSep ", ";
   # The cluster sits behind both legs until Athena's IPv6 goes: the nodes and gw1 deploy separately.
   lan = ''{ "${host.uplink.interface}", "services" }'';
+  hostRoutes = lib.mapAttrsToList (_: s: {
+    Destination = "${s.address}/128";
+    Gateway = "${lib.removeSuffix "/64" vieta.vlans.services.ipv6Network}${lib.last (lib.splitString "." vieta.hosts.${s.host}.ipv4)}";
+  }) (lib.filterAttrs (_: s: (vieta.hosts.${s.host or ""}.vlan or "") == "services") services);
   proxyPorts = lib.mapAttrsToList (_: s: "${s.address} . ${toString s.proxyPort}") (lib.filterAttrs (_: s: s ? proxyPort) services);
 in {
   imports = [
@@ -91,6 +95,7 @@ in {
   systemd.network.networks."10-services" = {
     matchConfig.MACAddress = host.interfaces.services.mac;
     address = [host.interfaces.services.v6];
+    routes = hostRoutes;
     networkConfig = {
       IPv6AcceptRA = false;
       LinkLocalAddressing = "ipv6";

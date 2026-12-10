@@ -5,23 +5,27 @@
     inventory_vieta: "{{ (lookup('file', playbook_dir ~ '/../../../inventory/vieta.json') | from_json).inventory.vieta }}"
     inventory_fplnet: "{{ (lookup('file', playbook_dir ~ '/../../../inventory/fplnet.json') | from_json).inventory.fplnet }}"
     ntp_v6: "{{ (inventory_fplnet.siteServices.values() | selectattr('host', 'defined') | selectattr('host', 'equalto', 'ntp1') | first).address }}"
-    gw1: "{{ inventory_fplnet.routers['gw1-aah1'].uplink }}"
     vieta_hosts: "{{ inventory_vieta.hosts }}"
     lan: "{{ inventory_vieta.vlans.athena }}"
-    lan_prefix: "{{ lan.network | split('/') | last }}"
+    services: "{{ inventory_vieta.vlans.services }}"
     site_network: "{{ inventory_vieta.network }}"
     client_names: "{{ dict(vieta_hosts.values() | map(attribute='ipv4') | zip(vieta_hosts.keys())) }}"
     k8s_node_ips: "{{ vieta_hosts.values() | selectattr('k8sNode', 'defined') | map(attribute='ipv4') | list }}"
     hostname: ntp1-aah1
     vault_ssh_host_dns_name: "{{ vieta_hosts['ntp1-mgmt'].dns }}"
     ntp1_reboot: true
+    # Management on Athena, NTP in the services VLAN. ntp0's IPv6 is its link address there and the
+    # service address gw1 routes to it, which the NTP pool knows and which never changes.
     nics:
-      - { name: mgmt0, mac: "{{ vieta_hosts['ntp1-mgmt'].mac }}", ipv4: "{{ vieta_hosts['ntp1-mgmt'].ipv4 }}" }
+      - { name: mgmt0, mac: "{{ vieta_hosts['ntp1-mgmt'].mac }}", ipv4: "{{ vieta_hosts['ntp1-mgmt'].ipv4 }}", vlan: "{{ lan }}" }
       - name: ntp0
         mac: "{{ vieta_hosts.ntp1.mac }}"
         ipv4: "{{ vieta_hosts.ntp1.ipv4 }}"
-        ipv6: "{{ ntp_v6 }}"
-        gateway6: "{{ gw1.v6 | split('/') | first }}"
+        vlan: "{{ services }}"
+        ipv6:
+          - "{{ services.ipv6Network | replace('/64', '') }}{{ vieta_hosts.ntp1.ipv4 | split('.') | last }}/64"
+          - "{{ ntp_v6 }}/128"
+        gateway6: "{{ inventory_fplnet.routers['gw1-aah1'].interfaces.services.v6 | split('/') | first }}"
         table: 123
   pre_tasks:
     - name: Wait for SSH to become available
