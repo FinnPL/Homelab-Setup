@@ -12,7 +12,7 @@
   siteServices = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.tcp or [])) services);
   siteUdp = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.udp or [])) services);
   set = lib.concatStringsSep ", ";
-  # The cluster sits behind both legs: Athena (nodeNetwork) and the services VLAN.
+  # The cluster sits behind both legs until Athena's IPv6 goes: the nodes and gw1 deploy separately.
   lan = ''{ "${host.uplink.interface}", "services" }'';
   proxyPorts = lib.mapAttrsToList (_: s: "${s.address} . ${toString s.proxyPort}") (lib.filterAttrs (_: s: s ? proxyPort) services);
 in {

@@ -32,10 +32,10 @@ locals {
     "wg-r64-fra4.er1.dus1" = split("/", local.routers["er1-dus1"].interfaces["wg-r64-fra4"].v6)[0]
   }
 
-  # Talos nodes by role, at f94:20::<last v4 octet>; gw1-aah1's BGP sessions read the same list.
+  # Talos nodes by role, at <services VLAN /64>::<last v4 octet>; gw1-aah1's BGP sessions read the same list.
   k8s_nodes = {
     for name, h in local.vieta.hosts :
-    "${name}.k8s.aah1" => "${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", h.ipv4)[3]}" if can(h.k8sNode)
+    "${name}.k8s.aah1" => "${trimsuffix(local.vieta.vlans.services.ipv6Network, "/64")}${split(".", h.ipv4)[3]}" if can(h.k8sNode)
   }
 
   names = merge(local.hosts, local.k8s_nodes)
