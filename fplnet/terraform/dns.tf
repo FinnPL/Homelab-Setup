@@ -11,7 +11,6 @@ locals {
     "er1.dus1"             = local.routers["er1-dus1"].loopback
     "er1.fra1"             = local.routers["er1-fra1"].loopback
     "gw1.aah1"             = local.routers["gw1-aah1"].loopback
-    "eth0.gw1.aah1"        = split("/", local.routers["gw1-aah1"].uplink.v6)[0]
     "services.gw1.aah1"    = split("/", local.routers["gw1-aah1"].interfaces.services.v6)[0]
     "ens18.er1.ams1"       = split("/", local.routers["er1-ams1"].uplink.v6)[0]
     "interix.er1.ams1"     = split("/", local.routers["er1-ams1"].interfaces.interix.v6)[0]
