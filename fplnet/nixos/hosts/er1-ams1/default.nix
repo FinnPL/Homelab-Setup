@@ -8,6 +8,7 @@ in {
     ../../modules/backbone.nix
     ./interix.nix
     ../../modules/base.nix
+    ../../modules/rosenpass.nix
     ../../modules/rpki.nix
     ../../modules/bgp-filters.nix
     ../../modules/kernel-routing.nix

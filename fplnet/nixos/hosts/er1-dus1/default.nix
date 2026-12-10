@@ -9,6 +9,7 @@ in {
     ./locix.nix
     ../../modules/backbone.nix
     ../../modules/base.nix
+    ../../modules/rosenpass.nix
     ../../modules/rpki.nix
     ../../modules/bgp-filters.nix
     ../../modules/kernel-routing.nix

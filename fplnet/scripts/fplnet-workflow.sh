@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI steps for the FPLNET routers in inventory/fplnet.json.
 #   converge  verify each host by its Vault host certificate, re-sign it, assert the expiry
-#   deploy    verify each host, restore its backbone key, deploy-rs it, then require its BGP sessions back
+#   deploy    verify each host, restore its backbone and Rosenpass keys, deploy-rs it, then require its BGP sessions back
 #   homepage  copy the lippok.dev build in HOMEPAGE_DIST to every edge as release HOMEPAGE_RELEASE and switch to it
 set -euo pipefail
 
@@ -103,6 +103,61 @@ restore_wg_key() {
         done
         networkctl reload' \
     || error "Could not restore the backbone WireGuard key on $host."
+}
+
+# Rosenpass key pairs live at kv/fplnet/rosenpass/<host> (base64 secret-key, public-key).
+rosenpass_peers() {
+  jq -r --arg h "$1" '.inventory.fplnet.links | to_entries[] | select(.value.rosenpass == true)
+    | .key | split("/") | select(index($h)) | map(select(. != $h))[]' "$INVENTORY"
+}
+
+rosenpass_key() {
+  local host="$1" field="$2" out="$3" want
+  curl -sSf -H "X-Vault-Token: ${VAULT_TOKEN:?}" "$VAULT_ADDR/v1/kv/data/fplnet/rosenpass/$host" \
+    | jq -er --arg f "$field" '.data.data[$f]' | base64 -d > "$out" \
+    || error "Could not read the Rosenpass $field of $host from Vault."
+  [ "$field" = public-key ] || return 0
+  want=$(jq -er --arg h "$host" '.inventory.fplnet.routers[$h].rosenpassKey' "$INVENTORY") \
+    || error "$host has no rosenpassKey in inventory/fplnet.json."
+  [ "$(sha256sum < "$out" | cut -d' ' -f1)" = "$want" ] \
+    || error "The Rosenpass public key of $host in Vault does not match its rosenpassKey."
+}
+
+restore_rosenpass() {
+  local host="$1" peers peer dir
+  peers=$(rosenpass_peers "$host")
+  [ -n "$peers" ] || return 0
+  dir=$(mktemp -d)
+  mkdir "$dir/peers"
+  rosenpass_key "$host" secret-key "$dir/secret.key"
+  rosenpass_key "$host" public-key "$dir/public.key"
+  for peer in $peers; do
+    rosenpass_key "$peer" public-key "$dir/peers/$peer.pk"
+  done
+  # shellcheck disable=SC2016 # expands on the router
+  tar czf - -C "$dir" . | ssh_host "$host" 'set -e
+      new=$(mktemp -d)
+      trap "rm -rf $new" EXIT
+      tar xzf - -C "$new"
+      state=/var/lib/rosenpass psk=/run/fplnet-rosenpass changed=
+      install -d -m 755 "$state" "$state/peers"
+      install -d -m 770 -g systemd-network "$psk"
+      for f in secret.key public.key peers/*.pk; do
+        cmp -s "$new/$f" "$state/$f" && continue
+        if [ "$f" = secret.key ]; then mode=600; else mode=644; fi
+        install -m "$mode" "$new/$f" "$state/$f"
+        changed=1
+      done
+      for f in "$new"/peers/*.pk; do
+        p="$psk/$(basename "$f" .pk).psk"
+        [ -s "$p" ] && continue
+        (umask 007 && head -c 32 /dev/urandom | base64 > "$p.new")
+        chgrp systemd-network "$p.new"
+        mv "$p.new" "$p"
+      done
+      [ -z "$changed" ] || systemctl try-restart rosenpass.service' \
+    || error "Could not restore the Rosenpass keys on $host."
+  rm -rf "$dir"
 }
 
 # BGP session passwords from kv/fplnet/bgp/<host> become BIRD defines (vultr-password -> VULTR_PASSWORD)
@@ -267,6 +322,7 @@ case "${1:-}" in
     for host in $(hosts); do
       verify_host "$host"
       restore_wg_key "$host"
+      restore_rosenpass "$host"
       restore_bgp_secrets "$host"
       restore_cloudflare_token "$host"
       restore_ech_key "$host"

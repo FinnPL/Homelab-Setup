@@ -33,6 +33,7 @@
             }
           },
           "wireguard": "iLTzJJz4odvQm1RKR4Eui/N/KfM5VwfNkWoQFsFzCSM=",
+          "rosenpassKey": "6c2839a9432802c7d0df02da1aa87a7e97f0d9ed1d3da4f85dea695a56be11ed",
           "ssh": "194.28.99.178",
           "principals": [
             "194.28.99.178",
@@ -60,6 +61,7 @@
             }
           },
           "wireguard": "YLDF1BARenJHs6sMK9RYwmnxd/ICcnurOWpTy/iWJ1g=",
+          "rosenpassKey": "c2aea3965797b2df06b47eb7fa675b063db47f19613850ddac4259fb31b29e5f",
           "ssh": "188.65.164.27",
           "principals": [
             "188.65.164.27",
@@ -82,6 +84,7 @@
           },
           "interfaces": {},
           "wireguard": "en+tsQ4OFy1jtCVxO3EY4mq1YfXqgomo/rBjf2aKHXc=",
+          "rosenpassKey": "ababba0ddaf53c14e13da835c7a862d7ebe94998900c114fda6edaa540a5e57d",
           "ssh": "209.250.233.8",
           "principals": [
             "209.250.233.8",
@@ -106,6 +109,7 @@
             }
           },
           "wireguard": "EZ2RLjPKIuKx138thvqVtSfMLrzW6ZycS1/bypmmK2k=",
+          "rosenpassKey": "8a8308ab8cb94da8ed2edd7e5ba56e3ef7fc3ce272c67645f454a96c6932761c",
           "ssh": "10.10.1.95",
           "principals": [
             "10.10.1.95",
@@ -115,6 +119,7 @@
           ]
         }
       },
+      "rosenpassPort": 51840,
       "links": {
         "er1-dus1/er1-ams1": {
           "port": 51821,
