@@ -5,7 +5,7 @@ in {
     ./disk-config.nix
     ./hardware.nix
     ./bgp.nix
-    ./backbone.nix
+    ../../modules/backbone.nix
     ../../modules/base.nix
     ../../modules/rpki.nix
     ../../modules/bgp-filters.nix
