@@ -126,6 +126,10 @@ def check_fplnet(fp, vieta):
         if "mac" in up and not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", up["mac"]):
             fail(f"{w}.uplink.mac", f"{up['mac']!r} is not a lower-case MAC address")
         for family, version in [("v4", 4), ("v6", 6)]:
+            if family not in up:
+                if edge or family == "v4":
+                    fail(f"{w}.uplink.{family}", "is missing")
+                continue
             i = iface(f"{w}.uplink.{family}", up[family], version)
             if i:
                 own.add(i.ip)
@@ -283,13 +287,9 @@ def check_fplnet(fp, vieta):
                 fail(f"{w}.host", f"{s['host']!r} is not in vieta.hosts")
             elif "ipv6Network" not in vieta["vlans"].get(h.get("vlan", "athena"), {}):
                 fail(f"{w}.host", f"{s['host']} sits in a VLAN without an ipv6Network")
-            if a and vieta_prefix and a not in vieta_prefix:
-                fail(f"{w}.address", f"{a} is outside {vieta_prefix}")
-            links = [("podNetwork", vieta["podNetwork"]), ("publicServicePool", vieta["publicServicePool"])]
-            links += [(f"vlans.{k}.ipv6Network", v["ipv6Network"]) for k, v in vieta["vlans"].items() if "ipv6Network" in v]
-            for k, n in links:
-                if a and a in ipaddress.ip_network(n):
-                    fail(f"{w}.address", f"{a} is inside vieta.{k}")
+            hsn = net("vieta.hostServiceNetwork", vieta["hostServiceNetwork"], 6, 64)
+            if a and hsn and a not in hsn:
+                fail(f"{w}.address", f"{a} is outside vieta.hostServiceNetwork {hsn}")
         else:
             if not name.endswith(".lippok.dev"):
                 fail(w, "only lippok.dev names")
@@ -335,11 +335,12 @@ def check_ssh_principals(fp, vieta):
 
 
 def check_vieta(vieta):
-    nodes = net("vieta.nodeNetwork", vieta["nodeNetwork"], 6, 64)
+    # hostServiceNetwork is on no link: it holds the addresses of host services (ntp1), routed by gw1.
+    hosts6 = net("vieta.hostServiceNetwork", vieta["hostServiceNetwork"], 6, 64)
     pods = net("vieta.podNetwork", vieta["podNetwork"], 6, 56)
     prefix = net("vieta.prefix", vieta["prefix"], 6, 48)
     pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
-    for name, n in [("nodeNetwork", nodes), ("podNetwork", pods), ("publicServicePool", pool)]:
+    for name, n in [("hostServiceNetwork", hosts6), ("podNetwork", pods), ("publicServicePool", pool)]:
         if n and prefix and not n.subnet_of(prefix):
             fail(f"vieta.{name}", f"{n} is outside {prefix}")
     asn = vieta["clusterAsn"]
@@ -369,12 +370,12 @@ def check_vieta(vieta):
         if n and gw and gw not in n:
             fail(f"{w}.gateway", f"{gw} is outside {n}")
         nets[name] = n
-        # Athena's /64 is nodeNetwork; a VLAN that gets its own carries ipv6Network.
+        # Athena is IPv4 only; a VLAN with IPv6 carries ipv6Network, routed by gw1-aah1.
         if "ipv6Network" in v:
             v6 = net(f"{w}.ipv6Network", v["ipv6Network"], 6, 64)
             if v6 and prefix and not v6.subnet_of(prefix):
                 fail(f"{w}.ipv6Network", f"{v6} is outside {prefix}")
-            others = [("vieta.nodeNetwork", nodes), ("vieta.podNetwork", pods), ("vieta.publicServicePool", pool)]
+            others = [("vieta.hostServiceNetwork", hosts6), ("vieta.podNetwork", pods), ("vieta.publicServicePool", pool)]
             others += [(f"vieta.vlans.{k}.ipv6Network", o) for k, o in v6nets.items()]
             for other, o in others:
                 if v6 and o and v6.overlaps(o):

@@ -104,19 +104,16 @@ locals {
     ]
   }
 
-  # Neither VLAN has router advertisements, so each node gets a static IPv6 address in both,
-  # <VLAN /64>::<last IPv4 octet> (gw1-aah1's BGP sessions in fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same),
-  # with gw1-aah1 in the services VLAN as its default route. The Athena address goes with Athena's IPv6.
+  # Athena is IPv4 only (DHCP on the uplink, talos_kind_patches). IPv6 lives in the services VLAN, which has
+  # no router advertisements: each node gets <services /64>::<last IPv4 octet> (gw1-aah1's BGP sessions in
+  # fplnet/nixos/hosts/gw1-aah1/bgp.nix use the same), with gw1-aah1 as its default route.
   talos_nodes = {
     for name, kind in local.talos_node_kinds : name => {
       kind      = kind
       ip        = local.hosts[name].ipv4
+      nic       = local.talos_kinds[kind].nic
       services  = "${local.hosts[name].services}/${split("/", local.services_subnet)[1]}"
       services6 = "${trimsuffix(local.vieta.vlans.services.ipv6Network, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"
-      uplink = {
-        interface = local.talos_kinds[kind].nic
-        addresses = ["${trimsuffix(local.vieta.nodeNetwork, "/64")}${split(".", local.hosts[name].ipv4)[3]}/64"]
-      }
     }
   }
 
@@ -155,9 +152,9 @@ locals {
         {
           apiVersion = "v1alpha1"
           kind       = "VLANConfig"
-          name       = "${node.uplink.interface}.${local.services_vlan_id}"
+          name       = "${node.nic}.${local.services_vlan_id}"
           vlanID     = local.services_vlan_id
-          parent     = node.uplink.interface
+          parent     = node.nic
           addresses  = [{ address = node.services }, { address = node.services6 }]
           routes     = local.services_routes
         },
@@ -167,7 +164,6 @@ locals {
 
   talos_node_patches = {
     for name, node in local.talos_nodes : name => concat(
-      [yamlencode({ machine = { network = { interfaces = [node.uplink] } } })],
       [for doc in local.talos_services_legs[name] : yamlencode(doc)],
       [yamlencode({
         apiVersion = "v1alpha1"

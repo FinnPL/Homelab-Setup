@@ -485,7 +485,7 @@ def traffic() -> Svg:
     # (group, subtitle, blocks); a block is (EDGE|SITE, rows); a row is
     # (family, name, sub, picked by), or ("not offered", family, name, sub, why, why) for a path that does not exist
     edge_v6 = short_v6(FPLNET["edgeAnycastAddress"])
-    host_net = short_v6(VIETA["nodeNetwork"])
+    host_net = short_v6(VIETA["hostServiceNetwork"])
     groups = [
         ("TCP services", "e.g. HTTP/1.1, HTTP/2", [
             ("EDGE", [("IPv4 IPv6", "fplnet.net", f"any edge or {edge_v6}", "SNI"),
