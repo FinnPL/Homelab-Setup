@@ -6,10 +6,10 @@ const NB = "not built yet";
 ---
 
 <Base
-  title={`Minerva · ${IDENTITY.shortName}`}
-  description="Minerva, the second homelab site: a Proxmox box with a pull-only backup NAS."
+  title={`Minerva | ${IDENTITY.shortName}`}
+  description="Minerva, the homelab site in Freiburg: a Proxmox box with a pull-only backup NAS."
   heading="Minerva"
-  tagline="The second site. A Proxmox box with a pull-only backup NAS."
+  tagline="A Proxmox box in Freiburg with a pull-only backup NAS."
   parent={{ href: "/#sites", label: "Sites" }}
 >
   <a slot="head-aside" href="https://github.com/FinnPL/Homelab-Setup/tree/main/minerva">github.com/FinnPL/Homelab-Setup →</a>
@@ -70,7 +70,7 @@ const NB = "not built yet";
           <dt>Scrub</dt><dd>Monthly</dd>
           <dt>Apollo</dt><dd>rsync pull over SSH with a read-only DSM account: <span class="nb">{NB}</span></dd>
           <dt>Vieta</dt><dd>syncoid pull: <span class="nb">{NB}</span></dd>
-          <dt>Monitoring</dt><dd>Per-disk ZFS errors, scrub results, snapshot ages, SCSI self-tests and HBA temperature, scraped and alerted on by Vieta</dd>
+          <dt>Monitoring</dt><dd>Per-disk ZFS errors, scrub results, snapshot ages, SCSI self-tests and HBA temperature</dd>
         </dl>
       </div>
     </div>

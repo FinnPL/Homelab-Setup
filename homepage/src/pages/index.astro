@@ -17,8 +17,7 @@ const shown = featured.filter((p) => p.home !== false);
     <h1>{IDENTITY.name}</h1>
     <p class="lede">
       I study computer science at RWTH Aachen and run the networks for two student dorms.
-      In my free time I tinker with a three-site homelab running Kubernetes, and
-      the CI that deploys it.
+      In my free time I tinker with a multi-site homelab and the CI that deploys it.
     </p>
     <a class="more" href="/about">More about me →</a>
   </div>
@@ -37,7 +36,7 @@ const shown = featured.filter((p) => p.home !== false);
       </div>
       <div class="net-body">
         <div class="map">
-          <svg id="map" viewBox="12 32 976 590" role="img" aria-label="Network map: edge routers in Amsterdam, Düsseldorf and Frankfurt joined by a WireGuard backbone, with the Vieta and Minerva sites below">
+          <svg id="map" viewBox="12 32 976 590" role="img" aria-label="Network map: edge routers in Amsterdam, Düsseldorf and Frankfurt connected via WireGuard, with the Vieta and Minerva sites below">
             <g id="g-sites"></g><g id="g-links"></g><g id="g-pkts"></g><g id="g-labels"></g><g id="g-nodes"></g>
           </svg>
           <noscript>The map draws live data from the edge routers and needs JavaScript.</noscript>
@@ -63,9 +62,9 @@ const shown = featured.filter((p) => p.home !== false);
         <span class="go">Hardware and software →</span>
       </a>
       <a class="card big" href="/minerva">
-        <div class="where">Freiburg · not moved yet</div>
+        <div class="where">Freiburg (not moved yet)</div>
         <h3>Minerva</h3>
-        <p>The second site. A Proxmox box with a pull-only backup NAS.</p>
+        <p>A Proxmox box in Freiburg with a pull-only backup NAS.</p>
         <dl class="facts">
           <dt>hosts</dt><dd>Proxmox on a Ryzen box, 32 GB</dd>
           <dt>storage</dt><dd>ZFS mirror, 2 × 8 TB SAS</dd>
@@ -82,7 +81,7 @@ const shown = featured.filter((p) => p.home !== false);
     <a class="card big" href="https://fplnet.net/">
       <div class="where">{ASN}</div>
       <h3>FPLNET</h3>
-      <p>My own autonomous system. Three edge routers announce it, a WireGuard backbone joins them and the sites.</p>
+      <p>My own autonomous system, announced by three edge routers that are connected to each other and to the sites via WireGuard.</p>
       <dl class="facts">
         <dt>prefix</dt><dd class="mono">{AGGREGATE}</dd>
         <dt>edges</dt><dd>Düsseldorf, Amsterdam, Frankfurt</dd>
@@ -121,7 +120,7 @@ const shown = featured.filter((p) => p.home !== false);
       ))}
     </div>
     <p class="sourced" style="margin-top:12px">
-      from the GitHub API · <time datetime={fetchedAt.toISOString()}>{stamp(fetchedAt)}</time>
+      from the GitHub API, <time datetime={fetchedAt.toISOString()}>{stamp(fetchedAt)}</time>
     </p>
   </section>
 

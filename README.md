@@ -5,7 +5,7 @@
 **A three-site homelab and its own autonomous system, declared in one repo.**<br>
 Merging to `main` is the deploy: GitHub Actions applies Terraform and NixOS, ArgoCD syncs Kubernetes.
 
-[lippok.dev](https://lippok.dev) · [fplnet.net](https://fplnet.net) · [Looking glass](https://lg.fplnet.net) · [Status](https://lippok.dev/status) · [Hardware](vieta/physical-setup.md)
+[lippok.dev](https://lippok.dev) | [fplnet.net](https://fplnet.net) | [Looking glass](https://lg.fplnet.net) | [Status](https://lippok.dev/status) | [Hardware](vieta/physical-setup.md)
 
 ![Talos](https://img.shields.io/badge/Talos-364EBD?style=flat&logo=linux&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat&logo=kubernetes&logoColor=white)

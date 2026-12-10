@@ -60,7 +60,7 @@ export async function renderStatus(list: HTMLElement, stampEl: HTMLElement | nul
         ? new Date(keys[i] + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
         : null;
       const what = v === 0 ? "down " + duration(minutes[i] ?? 0) : v === 1 ? "no outage" : "no data";
-      bar.dataset.tip = when ? when + " · " + what : what;
+      bar.dataset.tip = when ? when + ", " + what : what;
       bars.appendChild(bar);
     });
     const pill = span(

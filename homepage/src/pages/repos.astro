@@ -7,7 +7,7 @@ import { stamp } from "../lib/build";
 const { featured, fetchedAt } = await projects();
 ---
 
-<Base title={`Repos · ${IDENTITY.shortName}`} description={`Public repositories by ${IDENTITY.name}.`} heading="Repos">
+<Base title={`Repos | ${IDENTITY.shortName}`} description={`Public repositories by ${IDENTITY.name}.`} heading="Repos">
   <a slot="head-aside" href="https://github.com/FinnPL">github.com/FinnPL →</a>
 
   <section class="wrap">
@@ -33,7 +33,7 @@ const { featured, fetchedAt } = await projects();
       </article>
     ))}
     <p class="sourced" style="margin-top:14px">
-      from the GitHub API · <time datetime={fetchedAt.toISOString()}>{stamp(fetchedAt)}</time>
+      from the GitHub API, <time datetime={fetchedAt.toISOString()}>{stamp(fetchedAt)}</time>
     </p>
   </section>
 </Base>

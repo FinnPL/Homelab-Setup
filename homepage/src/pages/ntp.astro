@@ -5,7 +5,7 @@ import { NTP_HOST, NTP_POOL, poolScores } from "../lib/net";
 ---
 
 <Base
-  title={`NTP · ${IDENTITY.shortName}`}
+  title={`NTP | ${IDENTITY.shortName}`}
   description="A stratum 1 NTP server from a surplus GPS-disciplined oscillator, an Intel i210 and chrony."
   heading="NTP"
   tagline="Stratum 1 time from a GPS-disciplined oscillator."
@@ -139,15 +139,15 @@ NTP={NTP_HOST}</code></pre>
       <div class="label"><span class="eyebrow">How</span></div>
       <div class="stack-lg">
         <div>
-          <h2 class="grp">Pulse</h2>
+          <h2 class="grp">PPS timestamping</h2>
           <p>The UCCM's 1PPS output reaches the i210's SDP0 through a 1 kΩ resistor. The NIC's PHC timestamps every rising edge, and chrony reads those timestamps as an <code>extpps</code> reference clock.</p>
         </div>
         <div>
-          <h2 class="grp">Seconds</h2>
+          <h2 class="grp">Time of day</h2>
           <p>A pulse says when a second starts, not which second it is. The UCCM reports its time in SCPI over a serial port, not NMEA, so a small daemon listens on that port, reads the time and passes chrony the second over a socket. The UCCM counts GPS time, which runs 18 s ahead of UTC, and the daemon subtracts the difference.</p>
         </div>
         <div>
-          <h2 class="grp">Serving</h2>
+          <h2 class="grp">Serving clients</h2>
           <p>chrony also timestamps the NTP packets themselves in the i210's hardware, not in the kernel. Over IPv6 the server has its own address; over IPv4 every FPLNET edge translates NTP on its address to IPv6 (stateless SIIT, the client's IPv4 address written into the source) and sends it over the backbone, so the server still sees each client by its own address.</p>
         </div>
         <div>
