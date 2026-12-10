@@ -43,6 +43,7 @@ in {
       }
 
       filter to_upstream {
+        if !site_route_ok() then reject;
         if net = ${vieta.prefix} || net = ${prefixes.siteAnycast} then {
           bgp_path.prepend(OWN_AS);
         }
@@ -52,6 +53,7 @@ in {
 
       # Vieta and the anycast site only as a last resort over the tunnel.
       filter to_route64 {
+        if !site_route_ok() then reject;
         if net = ${vieta.prefix} || net = ${prefixes.edgeAnycast} || net = ${prefixes.siteAnycast} then {
           bgp_path.prepend(OWN_AS);
           bgp_path.prepend(OWN_AS);
@@ -59,45 +61,6 @@ in {
         }
         if net ~ OWN_V6 then accept;
         reject;
-      }
-
-      protocol bgp ibgp_ams1 {
-        description "er1-ams1";
-        local ${ams1.er1-dus1} as OWN_AS;
-        neighbor ${ams1.er1-ams1} as OWN_AS;
-        direct;
-        bfd on;
-        ipv6 {
-          next hop self;
-          import where net = ${routers.er1-ams1.loopback}/128;
-          export where proto = "loopback";
-        };
-      }
-
-      protocol bgp ibgp_fra1 {
-        description "er1-fra1";
-        local ${fra1.er1-dus1} as OWN_AS;
-        neighbor ${fra1.er1-fra1} as OWN_AS;
-        direct;
-        bfd on;
-        ipv6 {
-          next hop self;
-          import where net = ${routers.er1-fra1.loopback}/128;
-          export where proto = "loopback";
-        };
-      }
-
-      protocol bgp ibgp_gw1_aah1 {
-        description "gw1-aah1";
-        local ${gw1.er1-dus1} as OWN_AS;
-        neighbor ${gw1.gw1-aah1} as OWN_AS;
-        direct;
-        bfd on;
-        ipv6 {
-          next hop self;
-          import where net = ${routers.gw1-aah1.loopback}/128 || net = ${vieta.prefix} || net ~ [ ${prefixes.siteAnycast}{128,128} ];
-          export where proto = "loopback" || proto = "default_v6";
-        };
       }
 
       # Servperso session D_818_218255_6 on access2-dus-my.de.
@@ -152,6 +115,7 @@ in {
 
       # Full table for HE's route collector
       filter to_collector {
+        if !site_route_ok() then reject;
         if net ~ OWN_V6 then accept;
         if net ~ [ ${prefixes.aggregate}+ ] then reject;
         if source != RTS_BGP || net = ::/0 then reject;

@@ -6,6 +6,7 @@ in {
     ./hardware.nix
     ./bgp.nix
     ../../modules/backbone.nix
+    ../../modules/backbone-bgp.nix
     ./interix.nix
     ../../modules/base.nix
     ../../modules/rosenpass.nix
