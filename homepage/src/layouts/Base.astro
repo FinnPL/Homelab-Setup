@@ -95,7 +95,7 @@ const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "
         <span>
           Built {BUILD.runUrl ? <>by <a href={BUILD.runUrl}>GitHub Actions</a></> : "locally"}
           {BUILD.sha && <> from <a href={BUILD.commitUrl}>{BUILD.sha}</a></>}
-          {" · "}<time datetime={BUILD.at.toISOString()}>{stamp(BUILD.at)}</time>
+          {" on "}<time datetime={BUILD.at.toISOString()}>{stamp(BUILD.at)}</time>
         </span>
       </div>
     </footer>

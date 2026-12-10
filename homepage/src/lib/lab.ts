@@ -46,7 +46,7 @@ const COPY: Record<string, { group: string; blurb: string }> = {
   tailscale: {
     group: "Networking",
     blurb:
-      "Tailscale operator. GitHub Actions runners join the tailnet to reach the cluster.",
+      "Tailscale operator, through which GitHub Actions runners join the tailnet to reach the cluster.",
   },
   authentik: {
     group: "Identity",
@@ -65,7 +65,7 @@ const COPY: Record<string, { group: string; blurb: string }> = {
   tetragon: {
     group: "Policy",
     blurb:
-      "eBPF runtime observability. The tracing policies are observe-only.",
+      "eBPF runtime observability with observe-only tracing policies.",
   },
   "kube-prometheus-stack": {
     group: "Observability",
@@ -75,7 +75,7 @@ const COPY: Record<string, { group: string; blurb: string }> = {
   alloy: {
     group: "Observability",
     blurb:
-      "Telemetry collection. Scrapes nodes, Proxmox syslog and UniFi syslog.",
+      "Collects telemetry from the nodes and the Proxmox and UniFi syslogs.",
   },
   gatus: {
     group: "Observability",

@@ -22,7 +22,7 @@ const works = [
     venue: "Proseminar “Advanced Programming Concepts”, RWTH Aachen",
     year: "2025",
     authors: ["Christian Konersmann", "Finn Paul Lippok", "Paul Lukas"],
-    supervision: "Organiser: Prof. Dr. Jürgen Giesl · Supervisor: Jan-Christoph Kassing",
+    supervision: "Organiser: Prof. Dr. Jürgen Giesl, supervisor: Jan-Christoph Kassing",
     abstract:
       "An introduction to Kotlin for readers coming from Java: null safety in the type system, interoperability with Java in both directions, and the multiplatform tooling.",
     links: [
@@ -36,7 +36,7 @@ const works = [
 ---
 
 <Base
-  title={`Writing · ${IDENTITY.shortName}`}
+  title={`Writing | ${IDENTITY.shortName}`}
   description="Seminar reports and talks."
   heading="Writing"
   tagline="Seminar reports and talks."
@@ -49,7 +49,7 @@ const works = [
           <article>
             <h2>{w.title}</h2>
             <p class="authors">{w.authors.join(", ")}</p>
-            <p class="dim small mono venue">{w.venue} · {w.year}</p>
+            <p class="dim small mono venue">{w.venue}, {w.year}</p>
             <p class="muted">{w.abstract}</p>
             {w.supervision && <p class="dim small" style="margin:0">{w.supervision}</p>}
             <p class="links">
