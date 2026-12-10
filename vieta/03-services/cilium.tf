@@ -263,13 +263,20 @@ resource "kubectl_manifest" "cilium_bgp_cluster" {
         {
           name     = "vieta"
           localASN = local.vieta.clusterAsn
+          # gw1-aah1 on each VLAN's IPv6 /64; both sessions carry the same routes.
           peers = [
             {
               name          = "gw1-aah1"
               peerASN       = local.fplnet.asn
               peerAddress   = split("/", local.fplnet.routers["gw1-aah1"].uplink.v6)[0]
               peerConfigRef = { name = "gw1-aah1" }
-            }
+            },
+            {
+              name          = "gw1-aah1-services"
+              peerASN       = local.fplnet.asn
+              peerAddress   = split("/", local.fplnet.routers["gw1-aah1"].interfaces.services.v6)[0]
+              peerConfigRef = { name = "gw1-aah1" }
+            },
           ]
         }
       ]
