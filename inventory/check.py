@@ -132,11 +132,27 @@ def check_fplnet(fp, vieta):
         for ifname, i in r["interfaces"].items():
             if ifname == up["interface"]:
                 fail(f"{w}.interfaces.{ifname}", "is the uplink")
+            if "mac" in i and not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", i["mac"]):
+                fail(f"{w}.interfaces.{ifname}.mac", f"{i['mac']!r} is not a lower-case MAC address")
             for family, version in [("v4", 4), ("v6", 6)]:
                 if family in i:
                     x = iface(f"{w}.interfaces.{ifname}.{family}", i[family], version)
                     if x:
                         own.add(x.ip)
+
+        # Vieta's gateway routes each VLAN's IPv6 /64 from ::1, on an interface named after the VLAN.
+        if name == "gw1-aah1":
+            for ifname, i in r["interfaces"].items():
+                v = vieta["vlans"].get(ifname)
+                if v is None or "ipv6Network" not in v:
+                    fail(f"{w}.interfaces.{ifname}", "is no vieta VLAN with an ipv6Network")
+                    continue
+                try:
+                    want = ipaddress.ip_interface((ipaddress.ip_network(v["ipv6Network"]).network_address + 1, 64))
+                except ValueError:
+                    continue
+                if i.get("v6") != str(want):
+                    fail(f"{w}.interfaces.{ifname}.v6", f"is not {want}")
 
         for a in own:
             if a in seen:
@@ -295,7 +311,7 @@ def check_vieta(vieta):
 
     site = net("vieta.network", vieta["network"], 4)
     # Athena (management, every host's address) and services (the workloads), one VLAN each.
-    nets, ids, used, lbs = {}, {}, {}, {}
+    nets, ids, used, lbs, v6nets = {}, {}, {}, {}, {}
     for name, v in vieta["vlans"].items():
         w = f"vieta.vlans.{name}"
         n = net(f"{w}.network", v["network"], 4)
@@ -314,6 +330,17 @@ def check_vieta(vieta):
         if n and gw and gw not in n:
             fail(f"{w}.gateway", f"{gw} is outside {n}")
         nets[name] = n
+        # Athena's /64 is nodeNetwork; a VLAN that gets its own carries ipv6Network.
+        if "ipv6Network" in v:
+            v6 = net(f"{w}.ipv6Network", v["ipv6Network"], 6, 64)
+            if v6 and prefix and not v6.subnet_of(prefix):
+                fail(f"{w}.ipv6Network", f"{v6} is outside {prefix}")
+            others = [("vieta.nodeNetwork", nodes), ("vieta.podNetwork", pods), ("vieta.publicServicePool", pool)]
+            others += [(f"vieta.vlans.{k}.ipv6Network", o) for k, o in v6nets.items()]
+            for other, o in others:
+                if v6 and o and v6.overlaps(o):
+                    fail(f"{w}.ipv6Network", f"{v6} overlaps {other}")
+            v6nets[name] = v6
         # One owner per fixed address in each VLAN.
         used[name] = {}
         claim(used[name], gw, f"{w}.gateway")

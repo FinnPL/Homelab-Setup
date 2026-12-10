@@ -82,4 +82,14 @@ in {
       LinkLocalAddressing = "ipv6";
     };
   };
+
+  # IPv6 router for the services VLAN
+  systemd.network.networks."10-services" = {
+    matchConfig.MACAddress = host.interfaces.services.mac;
+    address = [host.interfaces.services.v6];
+    networkConfig = {
+      IPv6AcceptRA = false;
+      LinkLocalAddressing = "ipv6";
+    };
+  };
 }

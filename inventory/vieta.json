@@ -19,6 +19,7 @@
           "vlan": 30,
           "network": "10.10.3.0/24",
           "gateway": "10.10.3.1",
+          "ipv6Network": "2a0c:b641:f94:30::/64",
           "loadBalancers": "10.10.3.200/29",
           "loadBalancerIPs": {
             "gateway": "10.10.3.200",

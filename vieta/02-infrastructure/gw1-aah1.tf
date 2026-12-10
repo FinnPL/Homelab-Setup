@@ -57,6 +57,15 @@ resource "proxmox_virtual_environment_container" "gw1_aah1" {
     mac_address = local.gw1_aah1.uplink.mac
   }
 
+  # Leg in the services VLAN
+  network_interface {
+    name        = "services"
+    bridge      = var.proxmox_bridge
+    firewall    = false
+    mac_address = local.gw1_aah1.interfaces.services.mac
+    vlan_id     = local.services_vlan_id
+  }
+
   operating_system {
     template_file_id = local.gw1_aah1_template
     type             = "unmanaged"
