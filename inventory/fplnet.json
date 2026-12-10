@@ -99,7 +99,12 @@
             "v4": "10.10.1.95/24",
             "v6": "2a0c:b641:f94:20::1/64"
           },
-          "interfaces": {},
+          "interfaces": {
+            "services": {
+              "mac": "bc:24:11:00:03:95",
+              "v6": "2a0c:b641:f94:30::1/64"
+            }
+          },
           "wireguard": "EZ2RLjPKIuKx138thvqVtSfMLrzW6ZycS1/bypmmK2k=",
           "ssh": "10.10.1.95",
           "principals": [
