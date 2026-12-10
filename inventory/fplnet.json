@@ -131,6 +131,7 @@
         },
         "er1-dus1/er1-fra1": {
           "port": 51823,
+          "rosenpass": true,
           "addresses": {
             "er1-dus1": "2a0c:b641:f98:1002::",
             "er1-fra1": "2a0c:b641:f98:1002::1"
@@ -138,6 +139,7 @@
         },
         "er1-dus1/gw1-aah1": {
           "port": 51822,
+          "rosenpass": true,
           "gatewayPort": 51832,
           "addresses": {
             "er1-dus1": "2a0c:b641:f98:1000::",
@@ -146,6 +148,7 @@
         },
         "er1-ams1/er1-fra1": {
           "port": 51824,
+          "rosenpass": true,
           "addresses": {
             "er1-ams1": "2a0c:b641:f99:1001::",
             "er1-fra1": "2a0c:b641:f99:1001::1"
