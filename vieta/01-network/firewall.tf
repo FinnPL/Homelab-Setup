@@ -1,12 +1,9 @@
 # Zone-based firewall:
-# - Default -> Athena only HTTPS (443), SMB (445), SSH (22)
-# - no other network reaches Athena (network isolation)
-# - Default and Athena -> ntp1 (services VLAN) for NTP
-# - Default -> JetKVM, all ports (HTTP UI and WebRTC video on UDP)
-# - only Athena reaches the AthenaLink VPN gateway (10.0.3.2)
-# - tf-Services (VLAN 30) is its own zone; it reaches nothing internal yet
-# - Default -> the services VLAN's Gateway LB (443) and Blocky (53)
-# - Athena -> the services VLAN's Gateway LB (443)
+# tf-Athena (VLAN 20) is management only.
+# tf-Services (VLAN 30) reaches nothing internal.
+#
+# - Athena -> the services VLAN's Gateway LB (443) and ntp1 (123)
+# - Internal (tf-Default and the management LAN) -> the services VLAN's Gateway LB (443), Blocky (53) and ntp1 (123)
 
 data "unifi_firewall_zone" "internal" {
   name = "Internal"
@@ -24,31 +21,6 @@ resource "unifi_firewall_zone" "athena_lan" {
 resource "unifi_firewall_zone" "services" {
   name        = "tf-Services"
   network_ids = [unifi_network.services.id]
-}
-
-resource "unifi_firewall_group" "athena_services" {
-  name    = "tf-athena-default-services"
-  type    = "port-group"
-  members = ["22", "443", "445"]
-}
-
-resource "unifi_firewall_policy" "internal_to_athena" {
-  name                 = "tf-allow-internal-to-athena-services"
-  action               = "ALLOW"
-  protocol             = "tcp_udp"
-  create_allow_respond = true
-
-  source = {
-    zone_id         = data.unifi_firewall_zone.internal.id
-    matching_target = "ANY"
-  }
-
-  destination = {
-    zone_id            = unifi_firewall_zone.athena_lan.id
-    matching_target    = "ANY"
-    port_matching_type = "OBJECT"
-    port_group_id      = unifi_firewall_group.athena_services.id
-  }
 }
 
 resource "unifi_firewall_policy" "internal_to_services_gateway" {
@@ -148,24 +120,6 @@ resource "unifi_firewall_policy" "athena_to_ntp1" {
     ips                = [local.ntp1]
     port_matching_type = "SPECIFIC"
     port               = "123"
-  }
-}
-
-resource "unifi_firewall_policy" "internal_to_kvm" {
-  name                 = "tf-allow-internal-to-kvm"
-  action               = "ALLOW"
-  protocol             = "all"
-  create_allow_respond = true
-
-  source = {
-    zone_id         = data.unifi_firewall_zone.internal.id
-    matching_target = "ANY"
-  }
-
-  destination = {
-    zone_id         = unifi_firewall_zone.athena_lan.id
-    matching_target = "IP"
-    ips             = [local.vieta.hosts.kvm.ipv4]
   }
 }
 
