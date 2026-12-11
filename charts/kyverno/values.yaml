@@ -251,10 +251,12 @@ policyExceptions:
       - require-resource-limits
   - name: tetragon-agent
     description: >-
-      The tetragon agent is a privileged eBPF DaemonSet: it needs hostNetwork, a
-      privileged container (raw bpf syscalls), hostPath mounts (/sys/fs/bpf,
-      /proc, /var/run/cilium, /var/run/tetragon) and a writable rootfs, and runs
-      as root. The export-stdout sidecar and the tetragon-operator are hardened
+      The tetragon agent is an eBPF DaemonSet: it needs hostNetwork, a
+      privileged init container (mounts bpffs), SYS_ADMIN, SYS_PTRACE,
+      SYS_RESOURCE, DAC_OVERRIDE and SYSLOG with an Unconfined AppArmor profile
+      in the agent (bpf syscalls, mount, cross-profile ptrace), hostPath mounts
+      (/sys/fs/bpf, /proc, /var/run/cilium, /var/run/tetragon) and a writable
+      rootfs, and runs as root. The export-stdout sidecar and the tetragon-operator are hardened
       via chart values and need no exception; this is scoped to the agent only.
     namespace: tetragon
     kinds: [Pod, DaemonSet]
@@ -269,8 +271,10 @@ policyExceptions:
       - disallow-privileged-containers
       - disallow-proc-mount
       - disallow-selinux
+      - restrict-apparmor-profiles
       - restrict-seccomp
       - restrict-seccomp-strict
+      - disallow-capabilities
       - disallow-capabilities-strict
       - disallow-privilege-escalation
       - require-run-as-nonroot
