@@ -2,6 +2,7 @@ tetragon:
   crds:
     installMethod: helm
 
+  exportDirectory: /var/run/cilium/tetragon
   export:
     # Only to tempfs, no sdcard writes.
     mode: ""
