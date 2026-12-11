@@ -14,7 +14,7 @@
     "lockFileMaintenance": {
       "enabled": true,
       "schedule": [
-        "before 6am on monday"
+        "on monday"
       ]
     }
   },
@@ -22,7 +22,7 @@
     "lockFileMaintenance": {
       "enabled": true,
       "schedule": [
-        "before 6am on monday"
+        "on monday"
       ]
     }
   },
@@ -35,6 +35,7 @@
     ]
   },
   "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 20,
   "platformAutomerge": false,
   "separateMinorPatch": true,
   "automergeSchedule": [
@@ -123,7 +124,7 @@
         ".pre-commit-config.yaml"
       ],
       "schedule": [
-        "before 6am on monday"
+        "on monday"
       ]
     },
     {
