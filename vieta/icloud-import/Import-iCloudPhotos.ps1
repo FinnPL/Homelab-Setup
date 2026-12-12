@@ -86,7 +86,7 @@ foreach ($f in $local) {
 function Get-ExifTool {
     $cmd = Get-Command exiftool -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
-    foreach ($p in "$env:ProgramFiles\ExifTool\exiftool.exe", "${env:ProgramFiles(x86)}\ExifTool\exiftool.exe") {
+    foreach ($p in "$env:LOCALAPPDATA\Programs\ExifTool\ExifTool.exe", "$env:ProgramFiles\ExifTool\exiftool.exe") {
         if ($p -and (Test-Path $p)) { return $p }
     }
     throw 'exiftool not found'
