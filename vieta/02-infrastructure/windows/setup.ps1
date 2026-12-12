@@ -73,8 +73,14 @@ Install-Package Microsoft.Sysinternals.Autologon winget
 # Metrics for Prometheus (icloud-alerts): the import's textfile metrics, port 9182 open to the Kubernetes nodes only
 New-Item -ItemType Directory -Force -Path "$state\metrics" | Out-Null
 
-$exporterArgs = '/quiet /norestart ADDLOCAL=FirewallException REMOTE_ADDR={0} ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,system,textfile TEXTFILE_DIRS={1}\metrics' -f $settings.metricsAllowFrom, $state
-Install-Package Prometheus.WindowsExporter winget @('--override', $exporterArgs)
+$exporterVersion = '0.32.2'
+$exporterSha256 = '03978be4ba62fcc3577e8c30e7dedc6f97fdae0dc2d65cd09aba5b1db8b26719'
+$msi = "$env:TEMP\windows_exporter.msi"
+Invoke-WebRequest -UseBasicParsing -OutFile $msi "https://github.com/prometheus-community/windows_exporter/releases/download/v$exporterVersion/windows_exporter-$exporterVersion-amd64.msi"
+if ((Get-FileHash -Algorithm SHA256 $msi).Hash -ne $exporterSha256) { throw 'windows_exporter.msi checksum mismatch' }
+$p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/i', "`"$msi`"", '/quiet', '/norestart', 'ADDLOCAL=FirewallException',
+    "REMOTE_ADDR=$($settings.metricsAllowFrom)", 'ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,system,textfile', "TEXTFILE_DIRS=$state\metrics"
+if ($p.ExitCode -ne 0) { throw "windows_exporter install failed ($($p.ExitCode))" }
 winget uninstall --id Microsoft.OneDrive -e --disable-interactivity
 
 # Permanent autologon, password kept as an LSA secret (not in the registry)
