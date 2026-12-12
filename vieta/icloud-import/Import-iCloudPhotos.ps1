@@ -99,8 +99,13 @@ if ($todo.Count -gt 0) {
     [IO.File]::WriteAllLines($argFile, [string[]]$exifArgs, $utf8)
     $prev = [Console]::OutputEncoding
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
-    try { $json = (& (Get-ExifTool) -@ $argFile) -join "`n" }
-    finally { [Console]::OutputEncoding = $prev }
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & (Get-ExifTool) -@ $argFile 2>&1
+        $json = ($out | Where-Object { $_ -is [string] }) -join "`n"
+        $out | Where-Object { $_ -isnot [string] } | ForEach-Object { Write-Warning "exiftool: $_" }
+    }
+    finally { $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = $prev }
     if ($json.Trim()) { foreach ($r in @($json | ConvertFrom-Json | ForEach-Object { $_ })) { $exif[[IO.Path]::GetFullPath($r.SourceFile)] = $r } }
 }
 
