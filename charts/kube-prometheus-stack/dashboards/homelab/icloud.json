@@ -1088,7 +1088,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 - avg(rate(windows_cpu_time_total{job=\"icloud-vm\",mode=\"idle\"}[5m])) * 100",
+          "expr": "100 - avg(rate(windows_cpu_time_seconds_total{job=\"icloud-vm\",mode=\"idle\"}[5m])) * 100",
           "legendFormat": "CPU %",
           "refId": "A"
         },
@@ -1097,7 +1097,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "100 * (1 - windows_memory_available_bytes{job=\"icloud-vm\"} / windows_cs_physical_memory_bytes{job=\"icloud-vm\"})",
+          "expr": "100 * (1 - windows_memory_available_bytes{job=\"icloud-vm\"} / windows_memory_physical_total_bytes{job=\"icloud-vm\"})",
           "legendFormat": "memory %",
           "refId": "B"
         }

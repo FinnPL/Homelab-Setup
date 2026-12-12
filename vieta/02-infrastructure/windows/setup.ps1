@@ -79,7 +79,7 @@ $msi = "$env:TEMP\windows_exporter.msi"
 Invoke-WebRequest -UseBasicParsing -OutFile $msi "https://github.com/prometheus-community/windows_exporter/releases/download/v$exporterVersion/windows_exporter-$exporterVersion-amd64.msi"
 if ((Get-FileHash -Algorithm SHA256 $msi).Hash -ne $exporterSha256) { throw 'windows_exporter.msi checksum mismatch' }
 $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/i', "`"$msi`"", '/quiet', '/norestart', 'ADDLOCAL=FirewallException',
-    "REMOTE_ADDR=$($settings.metricsAllowFrom)", 'ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,system,textfile', "TEXTFILE_DIRS=$state\metrics"
+    "REMOTE_ADDR=$($settings.metricsAllowFrom)", 'ENABLED_COLLECTORS=cpu,logical_disk,memory,net,os,system,textfile', "TEXTFILE_DIRS=$state\metrics"
 if ($p.ExitCode -ne 0) { throw "windows_exporter install failed ($($p.ExitCode))" }
 winget uninstall --id Microsoft.OneDrive -e --disable-interactivity
 
