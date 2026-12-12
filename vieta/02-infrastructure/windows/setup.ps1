@@ -72,8 +72,9 @@ Install-Package OliverBetz.ExifTool winget
 Install-Package Microsoft.Sysinternals.Autologon winget
 # Metrics for Prometheus (icloud-alerts): the import's textfile metrics, port 9182 open to the Kubernetes nodes only
 New-Item -ItemType Directory -Force -Path "$state\metrics" | Out-Null
-Install-Package Prometheus.WindowsExporter winget @('--override', ("/quiet /norestart ADDLOCAL=FirewallException REMOTE_ADDR={0} " +
-    "ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,system,textfile TEXTFILE_DIRS={1}\metrics") -f $settings.metricsAllowFrom, $state)
+
+$exporterArgs = '/quiet /norestart ADDLOCAL=FirewallException REMOTE_ADDR={0} ENABLED_COLLECTORS=cpu,cs,logical_disk,memory,net,os,system,textfile TEXTFILE_DIRS={1}\metrics' -f $settings.metricsAllowFrom, $state
+Install-Package Prometheus.WindowsExporter winget @('--override', $exporterArgs)
 winget uninstall --id Microsoft.OneDrive -e --disable-interactivity
 
 # Permanent autologon, password kept as an LSA secret (not in the registry)
