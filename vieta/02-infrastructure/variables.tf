@@ -84,11 +84,11 @@ variable "proxmox_snippets_storage" {
 }
 
 # =============================================================================
-# Windows Server VM Configuration
+# Windows VM (iCloud Photos)
 # =============================================================================
 
 variable "windows_vm_config" {
-  description = "Windows Server 2025 VM configuration"
+  description = "Windows 11 VM that runs iCloud for Windows"
   type = object({
     vmid      = number
     name      = string
@@ -97,12 +97,46 @@ variable "windows_vm_config" {
     disk_size = number
   })
   default = {
-    vmid      = 100
-    name      = "windows-server-2025"
+    vmid      = 101
+    name      = "win11-icloud"
     cores     = 4
     memory    = 4096
-    disk_size = 100
+    disk_size = 1024
   }
+}
+
+variable "windows_admin_password" {
+  description = "Password of the VM's local admin \"icloud\" (kv/vieta/windows admin-password)"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "windows_product_key" {
+  description = "Windows 11 Pro key; empty leaves Windows unactivated (kv/vieta/windows product-key)"
+  type        = string
+  default     = ""
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "windows_apollo_user" {
+  description = "DSM account the nightly import writes to Apollo with"
+  type        = string
+  default     = "icloud-import"
+}
+
+variable "windows_apollo_password" {
+  description = "Password of windows_apollo_user (kv/vieta/windows apollo-password)"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}
+
+variable "windows_unattend_revision" {
+  description = "Bump to rebuild the answer ISO, and so reinstall the VM, after a secret in kv/vieta/windows changed"
+  type        = number
+  default     = 1
 }
 
 # =============================================================================

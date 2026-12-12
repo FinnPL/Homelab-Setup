@@ -1,14 +1,55 @@
-resource "proxmox_virtual_environment_vm" "windows_server" {
+# Windows 11 for iCloud for Windows
+# iCloud Photos with Advanced Data Protection only from from a trusted Apple client.
+# Installed unattended from windows/ (answer ISO + setup.ps1).
+# The import lives in vieta/icloud-import
+
+locals {
+  windows_iso          = "windows-11.iso"
+  windows_unattend_iso = "win11-unattend.iso"
+  windows_files        = ["autounattend.xml", "setup.ps1", "build-iso.sh"]
+}
+
+resource "terraform_data" "windows_unattend_iso" {
+  triggers_replace = concat(
+    [for f in local.windows_files : filesha256("${path.module}/windows/${f}")],
+    [var.windows_apollo_user, var.windows_unattend_revision],
+  )
+
+  provisioner "local-exec" {
+    command = "${path.module}/windows/build-iso.sh"
+    environment = {
+      ADMIN_PASSWORD  = var.windows_admin_password
+      APOLLO_HOST     = local.hosts.apollo.dns
+      APOLLO_USER     = var.windows_apollo_user
+      APOLLO_PASSWORD = var.windows_apollo_password
+      PRODUCT_KEY     = var.windows_product_key
+      # Prometheus scrapes from its node's address
+      METRICS_ALLOW_FROM = join(",", [for h in local.hosts : h.ipv4 if try(h.k8sNode, null) != null])
+      PVE_HOST           = local.proxmox_host_ip
+      PVE_USER           = var.proxmox_ssh_user
+      SSHPASS            = var.proxmox_ssh_password
+      ISO_STORAGE        = var.proxmox_iso_storage
+      ISO_NAME           = local.windows_unattend_iso
+    }
+  }
+}
+
+moved {
+  from = proxmox_virtual_environment_vm.windows_server
+  to   = proxmox_virtual_environment_vm.windows
+}
+
+resource "proxmox_virtual_environment_vm" "windows" {
   name      = var.windows_vm_config.name
   node_name = var.proxmox_node
   vm_id     = var.windows_vm_config.vmid
 
   description = <<-EOT
-    Windows Server 2025 - Managed by Terraform
+    Windows 11 for iCloud Photos - Managed by Terraform
     IP: ${local.windows_server_ip}
     Network: Athena VLAN ${local.athena_vlan_id}
   EOT
-  tags        = ["terraform", "windows", "server"]
+  tags        = ["terraform", "windows", "icloud"]
 
   on_boot = true
   started = false
@@ -30,7 +71,7 @@ resource "proxmox_virtual_environment_vm" "windows_server" {
     datastore_id      = var.proxmox_storage
     file_format       = "raw"
     type              = "4m"
-    pre_enrolled_keys = false
+    pre_enrolled_keys = true
   }
 
   tpm_state {
@@ -48,11 +89,12 @@ resource "proxmox_virtual_environment_vm" "windows_server" {
     ssd          = true
   }
 
-  # Windows installation ISO
   cdrom {
-    file_id   = "${var.proxmox_iso_storage}:iso/windows-server-2025.iso"
+    file_id   = "${var.proxmox_iso_storage}:iso/${local.windows_iso}"
     interface = "ide2"
   }
+
+  boot_order = ["scsi0", "ide2"]
 
   scsi_hardware = "virtio-scsi-single"
 
@@ -81,25 +123,32 @@ resource "proxmox_virtual_environment_vm" "windows_server" {
       cdrom,
       started,
     ]
-    prevent_destroy = true
+    replace_triggered_by = [terraform_data.windows_unattend_iso]
   }
 
-  # Attach VirtIO ISO after creation (Proxmox allows only one cdrom in provider).
-  provisioner "local-exec" {
-    command = "sshpass -p '${var.proxmox_ssh_password}' ssh -o StrictHostKeyChecking=no ${var.proxmox_ssh_user}@${local.proxmox_host_ip} \"qm set ${var.windows_vm_config.vmid} -ide3 ${var.proxmox_iso_storage}:iso/virtio-win-stable.iso,media=cdrom\""
-  }
+  depends_on = [terraform_data.windows_unattend_iso]
 
-  # Start VM after attaching VirtIO ISO
   provisioner "local-exec" {
-    command = "sshpass -p '${var.proxmox_ssh_password}' ssh -o StrictHostKeyChecking=no ${var.proxmox_ssh_user}@${local.proxmox_host_ip} \"qm start ${var.windows_vm_config.vmid}\""
+    command = <<-EOT
+      sshpass -e ssh -o StrictHostKeyChecking=yes ${var.proxmox_ssh_user}@${local.proxmox_host_ip} '
+        set -e
+        qm set ${var.windows_vm_config.vmid} -ide3 ${var.proxmox_iso_storage}:iso/virtio-win-stable.iso,media=cdrom
+        qm set ${var.windows_vm_config.vmid} -ide0 ${var.proxmox_iso_storage}:iso/${local.windows_unattend_iso},media=cdrom
+        qm start ${var.windows_vm_config.vmid}
+        for i in $(seq 1 20); do qm sendkey ${var.windows_vm_config.vmid} ret; sleep 1; done
+      '
+    EOT
+    environment = {
+      SSHPASS = var.proxmox_ssh_password
+    }
   }
 }
 
-output "windows_server_vm" {
-  description = "Windows Server 2025 VM details"
+output "windows_vm" {
+  description = "Windows 11 iCloud VM details"
   value = {
-    vmid        = proxmox_virtual_environment_vm.windows_server.vm_id
-    name        = proxmox_virtual_environment_vm.windows_server.name
+    vmid        = proxmox_virtual_environment_vm.windows.vm_id
+    name        = proxmox_virtual_environment_vm.windows.name
     ip_address  = local.windows_server_ip
     mac_address = local.windows_server_mac
     gateway     = local.athena_gateway

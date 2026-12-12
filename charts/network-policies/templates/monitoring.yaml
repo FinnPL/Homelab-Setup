@@ -80,6 +80,13 @@ spec:
         - ports:
             - port: "9100"
               protocol: TCP
+    # iCloud VM windows_exporter
+    - toCIDR:
+        - {{ .Values.inventory.vieta.hosts.win.ipv4 }}/32
+      toPorts:
+        - ports:
+            - port: "9182"
+              protocol: TCP
     # Minerva NAS exporters
     - toCIDR:
         - {{ regexReplaceAll "/.*" .Values.inventory.minerva.nas "" }}/32

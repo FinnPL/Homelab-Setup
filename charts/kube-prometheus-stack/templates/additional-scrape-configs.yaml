@@ -77,6 +77,12 @@ spec:
               - targets: ['{{ index .Values.inventory.vieta.hosts "ntp1-mgmt" "ipv4" }}:9100']
                 labels:
                   host: ntp1-aah1
+          # The iCloud VM: windows_exporter with the import's textfile metrics
+          - job_name: icloud-vm
+            static_configs:
+              - targets: ['{{ .Values.inventory.vieta.hosts.win.ipv4 }}:9182']
+                labels:
+                  host: win
           {{- with .Values.inventory.minerva }}
           {{- range $job, $port := dict "minerva-nas-node" 9100 "minerva-nas-smartctl" 9633 }}
           - job_name: {{ $job }}

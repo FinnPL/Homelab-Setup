@@ -1,0 +1,84 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: icloud-vm-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: icloud.vm
+      rules:
+        - alert: ICloudVmUnreachable
+          annotations:
+            summary: The iCloud VM's windows_exporter is unreachable.
+            description: Prometheus cannot scrape win (VM 101); every other iCloud alert is blind until it can.
+          expr: up{job="icloud-vm"} == 0
+          for: 15m
+          labels:
+            severity: warning
+
+        - alert: ICloudNotRunning
+          annotations:
+            summary: No iCloud process on the iCloud VM.
+            description: iCloud for Windows is not running in the icloud session, so nothing new syncs. Check the autologon and start iCloud over RDP.
+          expr: icloud_processes{job="icloud-vm"} == 0
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: ICloudPhotosFolderMissing
+          annotations:
+            summary: The iCloud Photos folder is gone.
+            description: The folder in vieta/icloud-import/config.json does not exist, which is what an iCloud sign-out or Photos turned off looks like. Sign in again over RDP.
+          expr: icloud_photos_folder_present{job="icloud-vm"} == 0
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: ICloudPhotosStale
+          annotations:
+            summary: "No new iCloud photo on the VM for {{`{{ $value | humanizeDuration }}`}}."
+            description: The newest file in the iCloud Photos folder arrived over 7 days ago. Either no photo was taken, or iCloud stopped syncing without signing out; check iCloud over RDP.
+          expr: time() - icloud_photos_newest_file_timestamp_seconds{job="icloud-vm"} > 7 * 86400
+          for: 1h
+          labels:
+            severity: warning
+
+        - alert: ICloudImportFailing
+          annotations:
+            summary: The iCloud Photos import has failed for 30 minutes.
+            description: Every run of the 5-minute import ends in an error. The log is C:\ProgramData\icloud-vm\logs\import-*.log on the VM.
+          expr: icloud_import_last_run_success{job="icloud-vm"} == 0
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: ICloudImportStale
+          annotations:
+            summary: "No iCloud Photos import has finished in {{`{{ $value | humanizeDuration }}`}}."
+            description: The 5-minute import has not finished a run in a day; a run is hanging or the scheduled task is not running. The first full import of a large library may take longer than that.
+          expr: time() - icloud_import_last_run_end_timestamp_seconds{job="icloud-vm"} > 86400
+          for: 15m
+          labels:
+            severity: warning
+
+        - alert: ICloudDownloadStuck
+          annotations:
+            summary: "{{`{{ $value }}`}} iCloud files have not been downloaded to the VM for a day."
+            description: The number of iCloud files not yet on the VM's disk has not gone down in 24 hours, so iCloud has stopped downloading. Check iCloud over RDP from the Windows PC and the VM's free disk space.
+          expr: |
+            icloud_import_files{job="icloud-vm", result="pending"} > 0
+            and delta(icloud_import_files{job="icloud-vm", result="pending"}[1d]) >= 0
+          for: 1h
+          labels:
+            severity: warning
+
+        - alert: ICloudImportScriptsStale
+          annotations:
+            summary: "The iCloud VM has not updated its import scripts from GitHub for {{`{{ $value | humanizeDuration }}`}}."
+            description: run.ps1 keeps running the last good copies when GitHub is unreachable; changes merged since then are not live on the VM.
+          expr: time() - icloud_import_last_update_timestamp_seconds{job="icloud-vm"} > 2 * 86400
+          for: 1h
+          labels:
+            severity: warning
