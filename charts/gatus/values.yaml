@@ -151,7 +151,6 @@ gatus:
         conditions:
           - "[STATUS] == 200"
           - "[CONNECTED] == true"
-          - "[RESPONSE_TIME] < 2000"
           - "[CERTIFICATE_EXPIRATION] > 24h"
         alerts:
           - type: discord

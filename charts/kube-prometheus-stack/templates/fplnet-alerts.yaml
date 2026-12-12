@@ -66,7 +66,7 @@ spec:
           annotations:
             summary: "{{`{{ $labels.router }}`}}: {{`{{ $labels.job }}`}} unreachable."
             description: Prometheus cannot scrape the router's exporter over gw1-aah1 and the backbone.
-          expr: up{job=~"fplnet-(node|bird|smokeping)"} == 0
+          expr: label_replace(up{job=~"fplnet-(node|bird|smokeping)"} == 0, "peer", "$1", "router", "(.*)")
           for: 5m
           labels:
             severity: critical
@@ -103,11 +103,15 @@ spec:
           annotations:
             summary: "{{`{{ $labels.router }}`}}: BGP session {{`{{ $labels.name }}`}} down."
             description: A BGP session that was established within the last 7 days is not established.
+          # peer: the router at the far end of an iBGP session, for the inhibition by
+          # FplnetRouterUnreachable, which fires after 5m
           expr: |
-            max by (router, name) (bird_protocol_up{job="fplnet-bird", proto="BGP"}) == 0
-            and on (router, name)
-            max by (router, name) (max_over_time(bird_protocol_up{job="fplnet-bird", proto="BGP"}[7d])) == 1
-          for: 3m
+            label_replace(label_replace(
+              max by (router, name) (bird_protocol_up{job="fplnet-bird", proto="BGP"}) == 0
+              and on (router, name)
+              max by (router, name) (max_over_time(bird_protocol_up{job="fplnet-bird", proto="BGP"}[7d])) == 1,
+            "peer", "er1-$1", "name", "ibgp_([a-z]+[0-9]+)"), "peer", "$1-$2", "name", "ibgp_(gw[0-9]+)_([a-z]+[0-9]+)")
+          for: 6m
           labels:
             severity: warning
 
@@ -186,9 +190,11 @@ spec:
             summary: "{{`{{ $labels.router }}`}} -> {{`{{ $labels.target }}`}}: {{`{{ $value | humanizePercentage }}`}} packet loss."
             description: More than 5% of pings to a backbone peer, upstream neighbour or anchor were lost over 10 minutes.
           expr: |
-            1 - sum by (router, target) (rate(smokeping_response_duration_seconds_count{job="fplnet-smokeping"}[10m]))
-              / (sum by (router, target) (rate(smokeping_requests_total{job="fplnet-smokeping"}[10m])) > 0.1)
-            > 0.05
+            label_replace(
+              1 - sum by (router, target) (rate(smokeping_response_duration_seconds_count{job="fplnet-smokeping"}[10m]))
+                / (sum by (router, target) (rate(smokeping_requests_total{job="fplnet-smokeping"}[10m])) > 0.1)
+              > 0.05,
+            "peer", "$1-$2", "target", "([a-z]+[0-9]+)[.]([a-z]+[0-9]+)")
           for: 10m
           labels:
             severity: warning
@@ -198,12 +204,14 @@ spec:
             summary: "{{`{{ $labels.router }}`}} -> {{`{{ $labels.target }}`}}: median RTT {{`{{ $value | humanizeDuration }}`}}."
             description: The median RTT over 10 minutes is more than twice its median over the last day, and at least 5 ms above it.
           expr: |
-            histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[10m])))
-            > 2 * histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[1d])))
-            and
-            histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[10m])))
-            - histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[1d])))
-            > 0.005
+            label_replace(
+              histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[10m])))
+              > 2 * histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[1d])))
+              and
+              histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[10m])))
+              - histogram_quantile(0.5, sum by (le, router, target) (rate(smokeping_response_duration_seconds_bucket{job="fplnet-smokeping"}[1d])))
+              > 0.005,
+            "peer", "$1-$2", "target", "([a-z]+[0-9]+)[.]([a-z]+[0-9]+)")
           for: 15m
           labels:
             severity: warning

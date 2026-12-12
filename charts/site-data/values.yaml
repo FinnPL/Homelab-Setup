@@ -8,20 +8,20 @@ feed:
   image: docker.io/library/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
   resources:
     requests: { cpu: 5m, memory: 24Mi }
-    limits: { cpu: 200m, memory: 64Mi }
+    limits: { memory: 64Mi }
 
 # status.json: the 90-day history from Gatus, kept on the volume between restarts
 status:
   resources:
     requests: { cpu: 5m, memory: 24Mi }
-    limits: { cpu: 200m, memory: 64Mi }
+    limits: { memory: 64Mi }
 
 web:
   # renovate: datasource=docker depName=nginxinc/nginx-unprivileged
   image: docker.io/nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
   resources:
     requests: { cpu: 5m, memory: 16Mi }
-    limits: { cpu: 200m, memory: 48Mi }
+    limits: { memory: 48Mi }
 
 relay:
   name: site-data.relay.lippok.dev
