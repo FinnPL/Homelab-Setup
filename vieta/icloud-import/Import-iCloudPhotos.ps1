@@ -132,6 +132,7 @@ function Get-TakenDate($entry) {
 # Script-safe name: spaces -> _, no ()[]{}'"`!$&;#,~^%@+=, no doubled _
 function ConvertTo-SafeName([string]$name) {
     $n = $name -replace ' ', '_'
+    $n = $n -replace '\((\d+)\)', '_$1'   # iCloud's copy suffix: IMG_1717(1) -> IMG_1717_1, not IMG_17171
     $n = $n -replace '[()\[\]{}''"`!$&;#,~^%@+=]', ''
     $n = $n -replace '_{2,}', '_'
     return $n
