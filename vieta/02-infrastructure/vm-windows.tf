@@ -12,7 +12,7 @@ locals {
 resource "terraform_data" "windows_unattend_iso" {
   triggers_replace = concat(
     [for f in local.windows_files : filesha256("${path.module}/windows/${f}")],
-    [var.windows_apollo_user, var.windows_unattend_revision],
+    [var.windows_apollo_user, var.windows_install_revision],
   )
 
   provisioner "local-exec" {
@@ -32,6 +32,10 @@ resource "terraform_data" "windows_unattend_iso" {
       ISO_NAME           = local.windows_unattend_iso
     }
   }
+}
+
+resource "terraform_data" "windows_install" {
+  input = var.windows_install_revision
 }
 
 moved {
@@ -123,10 +127,10 @@ resource "proxmox_virtual_environment_vm" "windows" {
       cdrom,
       started,
     ]
-    replace_triggered_by = [terraform_data.windows_unattend_iso]
+    replace_triggered_by = [terraform_data.windows_install]
   }
 
-  depends_on = [terraform_data.windows_unattend_iso]
+  depends_on = [terraform_data.windows_unattend_iso, terraform_data.windows_install]
 
   provisioner "local-exec" {
     command = <<-EOT

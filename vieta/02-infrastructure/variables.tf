@@ -133,8 +133,8 @@ variable "windows_apollo_password" {
   ephemeral   = true
 }
 
-variable "windows_unattend_revision" {
-  description = "Bump to rebuild the answer ISO, and so reinstall the VM, after a secret in kv/vieta/windows changed"
+variable "windows_install_revision" {
+  description = "Bump to reinstall the Windows VM: wipes the disk (iCloud sign-in and the downloaded library) and installs from a fresh answer ISO."
   type        = number
   default     = 1
 }
