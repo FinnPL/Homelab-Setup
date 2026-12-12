@@ -10,6 +10,10 @@ kube-prometheus-stack:
       kubeProxy: false
     disabled:
       InfoInhibitor: true
+      # Every client cert is a short-lived Vault cert (CI 4h), always "expiring".
+      KubeClientCertificateExpiration: true
+      # Replaced in platform-alerts.yaml without the jobs that have their own alert.
+      TargetDown: true
 
   kubeProxy:
     enabled: false
@@ -211,12 +215,39 @@ kube-prometheus-stack:
         group_wait: 30s
         group_interval: 5m
         repeat_interval: 12h
-        receiver: 'discord'
+        # info alerts stay in Alertmanager's UI
+        receiver: 'null'
         routes:
+          # Heartbeat: a missing post every 12h means alerting itself is down.
+          - receiver: 'discord'
+            matchers:
+              - alertname = "Watchdog"
           - receiver: 'discord'
             matchers:
               - severity =~ "warning|critical"
+      inhibit_rules:
+        - source_matchers: ['severity = critical']
+          target_matchers: ['severity =~ warning|info']
+          equal: ['namespace', 'alertname']
+        - source_matchers: ['severity = warning']
+          target_matchers: ['severity = info']
+          equal: ['namespace', 'alertname']
+        # A router Prometheus cannot reach: its peers' view of it adds nothing.
+        - source_matchers: ['alertname = FplnetRouterUnreachable']
+          target_matchers: ['alertname =~ FplnetBgpSessionDown|FplnetLinkLoss|FplnetLinkLatencyHigh']
+          equal: ['peer']
+        # Every edge is scraped through gw1-aah1.
+        - source_matchers: ['alertname = FplnetRouterUnreachable', 'router = gw1-aah1']
+          target_matchers: ['alertname =~ FplnetRouterUnreachable|FplnetRpkiValidatorDown', 'router != gw1-aah1']
+        # gw1-aah1's uplink: when its path to Cloudflare degrades, every tunnel does.
+        - source_matchers: ['alertname =~ FplnetLinkLoss|FplnetLinkLatencyHigh', 'router = gw1-aah1', 'target = cloudflare']
+          target_matchers: ['alertname =~ FplnetLinkLoss|FplnetLinkLatencyHigh', 'router = gw1-aah1', 'target != cloudflare']
+          equal: ['alertname']
+        - source_matchers: ['alertname =~ FplnetLinkLoss|FplnetLinkLatencyHigh', 'router = gw1-aah1', 'target = cloudflare']
+          target_matchers: ['alertname =~ FplnetLinkLoss|FplnetLinkLatencyHigh', 'peer = gw1-aah1']
+          equal: ['alertname']
       receivers:
+        - name: 'null'
         - name: 'discord'
           slack_configs:
             - api_url_file: /etc/alertmanager/secrets/alertmanager-discord/discord.url
@@ -227,26 +258,20 @@ kube-prometheus-stack:
               color: '{{ if eq .Status "firing" }}#a3352b{{ else }}#2c6e4a{{ end }}'
               title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
               title_link: 'https://alerts.lippok.dev/#/alerts?receiver={{ .Receiver }}'
+              # Discord rejects a description over 4096 characters, and a failed
+              # group is retried every group_interval: one line per alert, at most 8,
+              # and one graph link (a GeneratorURL carries the whole expression).
               text: |-
-                {{- range .Alerts }}
-                **Severity:** `{{ .Labels.severity | toUpper }}`
-                **Description:** {{ or .Annotations.description .Annotations.summary "N/A" }}
-
-                **Target Details:**
-                {{- if .Labels.namespace }}
-                - **Namespace:** `{{ .Labels.namespace }}`{{ end }}
-                {{- if .Labels.pod }}
-                - **Pod:** `{{ .Labels.pod }}`{{ end }}
-                {{- if .Labels.node }}
-                - **Node:** `{{ .Labels.node }}`{{ end }}
-                {{- if .Labels.job }}
-                - **Job:** `{{ .Labels.job }}`{{ end }}
-
-                **Links:**
-                [Prometheus Graph]({{ .GeneratorURL }}) {{- if .Annotations.runbook_url }} | [Runbook]({{ .Annotations.runbook_url }}){{ end }}
-
-                ---
+                **{{ .CommonLabels.severity | toUpper }}** {{ or .CommonAnnotations.summary .CommonAnnotations.description }}
+                {{- range $i, $a := .Alerts }}{{ if lt $i 8 }}
+                - {{ if eq $a.Status "resolved" }}(resolved) {{ end }}
+                  {{- if $.CommonAnnotations.summary }}{{ or $a.Annotations.description $a.Annotations.summary }}
+                  {{- else }}{{ or $a.Annotations.summary $a.Annotations.description $a.Labels.alertname }}{{ end }}
+                {{- end }}{{ end }}
+                {{- if gt (len .Alerts) 8 }}
+                ({{ len .Alerts }} alerts, 8 shown)
                 {{- end }}
+                [Prometheus Graph]({{ (index .Alerts 0).GeneratorURL }}){{ with .CommonAnnotations.runbook_url }} | [Runbook]({{ . }}){{ end }}
 
   grafana:
     additionalDataSources:

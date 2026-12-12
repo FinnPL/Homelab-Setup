@@ -150,6 +150,19 @@ spec:
           labels:
             severity: critical
 
+        - alert: TargetDown
+          annotations:
+            summary: "{{`{{ printf \"%.4g\" $value }}`}}% of the {{`{{ $labels.job }}`}} targets are down."
+            description: kube-prometheus-stack's TargetDown without the jobs that have their own alert (FPLNET routers, Minerva NAS, ntp1, bgp.tools, Cilium agents).
+          expr: |
+            100 * (
+              count by (job, namespace, service) (up{job!~"fplnet-.*|minerva-nas-.*|ntp1-node|bgp-tools|cilium-agent"} == 0)
+              / count by (job, namespace, service) (up{job!~"fplnet-.*|minerva-nas-.*|ntp1-node|bgp-tools|cilium-agent"})
+            ) > 10
+          for: 10m
+          labels:
+            severity: warning
+
         - alert: ContainerRestartBurst
           annotations:
             summary: "{{`{{ $value }}`}} containers restarted within 10 minutes."

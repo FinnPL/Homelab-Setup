@@ -149,7 +149,6 @@ spec:
               cpu: 50m
               memory: 64Mi
             limits:
-              cpu: 500m
               memory: 256Mi
 
           readinessProbe:
@@ -199,7 +198,6 @@ spec:
               cpu: 25m
               memory: 32Mi
             limits:
-              cpu: 300m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -248,7 +246,6 @@ spec:
               cpu: 10m
               memory: 16Mi
             limits:
-              cpu: 300m
               memory: 64Mi
 
           readinessProbe:

@@ -157,8 +157,19 @@ spec:
           annotations:
             summary: "{{`{{ $labels.client }}`}} ({{`{{ $labels.scope }}`}}) sends ntp1 {{`{{ $value }}`}} requests per minute."
             description: A normal client asks every 64 to 1024 s and sends a short burst only at start (iburst); 12 a minute for 10 minutes is a broken or abusive client. Block it in nftables on ntp1 if it does not stop.
-          expr: chrony_top_client_requests_per_minute{job="ntp1-node"} > 12
+          expr: chrony_top_client_requests_per_minute{job="ntp1-node", scope="site"} > 12
           for: 10m
+          labels:
+            severity: warning
+
+        # Public clients: chrony's ratelimit already answers them sparingly, and the
+        # bursts seen (up to 76 min, a new address each time) end by themselves.
+        - alert: Ntp1ClientFlooding
+          annotations:
+            summary: "{{`{{ $labels.client }}`}} ({{`{{ $labels.scope }}`}}) sends ntp1 {{`{{ $value }}`}} requests per minute."
+            description: A public client has sent more than 12 requests a minute for 3 hours. Block it in nftables on ntp1.
+          expr: chrony_top_client_requests_per_minute{job="ntp1-node", scope!="site"} > 12
+          for: 3h
           labels:
             severity: warning
 
