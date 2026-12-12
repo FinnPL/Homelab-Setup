@@ -55,6 +55,7 @@ in {
     paths = [
       "/volume1/homes/Paul"
       "/volume1/homes/Mandy"
+      "/volume1/homes/icloud-import" # iCloud Photos, imported by the Windows VM
     ];
     # DSM thumbnails/metadata, recycle bins and its own snapshots.
     excludes = ["@eaDir" "#recycle" "#snapshot" "Thumbs.db" ".DS_Store"];

@@ -1,0 +1,5 @@
+{
+  "sourceRoot": "%USERPROFILE%\\Pictures\\iCloud Photos",
+  "targetRoot": "\\\\Apollo.athena\\home",
+  "mode": "dry-run"
+}

@@ -79,7 +79,10 @@ jobs:
             kv/data/vieta/unifi api-key | TF_VAR_unifi_api_key ;
             kv/data/vieta/protonvpn private-key | TF_VAR_protonvpn_private_key ;
             kv/data/vieta/proxmox ssh-password | TF_VAR_proxmox_ssh_password ;
-            kv/data/vieta/nfs root-password | TF_VAR_nfs_root_password
+            kv/data/vieta/nfs root-password | TF_VAR_nfs_root_password ;
+            kv/data/vieta/windows admin-password | TF_VAR_windows_admin_password ;
+            kv/data/vieta/windows apollo-password | TF_VAR_windows_apollo_password ;
+            kv/data/vieta/windows product-key | TF_VAR_windows_product_key
 
       - name: Tailscale
         if: inputs.needs_homelab
@@ -97,7 +100,7 @@ jobs:
 
       - name: Install Dependencies
         if: inputs.needs_homelab
-        run: sudo apt-get update && sudo apt-get install -y unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip sshpass xorriso
 
       - name: Install Ansible
         if: inputs.needs_ansible
