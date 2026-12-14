@@ -32,7 +32,7 @@ concurrency:
 
 env:
   # renovate: datasource=pypi depName=ansible
-  ANSIBLE_VERSION: "14.6.0"
+  ANSIBLE_VERSION: "14.7.0"
 
 jobs:
   check:
