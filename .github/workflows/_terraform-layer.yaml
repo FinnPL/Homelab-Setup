@@ -106,7 +106,7 @@ jobs:
         if: inputs.needs_ansible
         env:
           # renovate: datasource=pypi depName=ansible
-          ANSIBLE_VERSION: "14.7.0"
+          ANSIBLE_VERSION: "15.1.0"
         run: pip install "ansible==${ANSIBLE_VERSION}"
 
       - name: Setup Terraform + AWS

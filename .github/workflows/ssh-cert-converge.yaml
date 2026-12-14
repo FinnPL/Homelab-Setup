@@ -66,7 +66,7 @@ jobs:
       - name: Install Ansible
         env:
           # renovate: datasource=pypi depName=ansible
-          ANSIBLE_VERSION: "14.7.0"
+          ANSIBLE_VERSION: "15.1.0"
         run: pip install "ansible==${ANSIBLE_VERSION}"
 
       - name: Mint Ansible SSH certificate
