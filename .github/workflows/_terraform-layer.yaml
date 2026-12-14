@@ -94,7 +94,7 @@ jobs:
 
       - name: Setup Node.js
         if: inputs.needs_homelab
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -106,7 +106,7 @@ jobs:
         if: inputs.needs_ansible
         env:
           # renovate: datasource=pypi depName=ansible
-          ANSIBLE_VERSION: "14.6.0"
+          ANSIBLE_VERSION: "14.7.0"
         run: pip install "ansible==${ANSIBLE_VERSION}"
 
       - name: Setup Terraform + AWS
