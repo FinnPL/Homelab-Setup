@@ -30,12 +30,11 @@ in {
     hostId = "2fd3dd8a";
   };
 
-  # On Vieta's Athena VLAN until the move to Freiburg
   systemd.network.networks."10-lan" = {
     matchConfig.Type = "ether";
-    address = [site.nas];
-    routes = [{Gateway = site.lan.gateway;}];
-    dns = [site.lan.dns];
+    address = ["${site.hosts.nas.ipv4}/${builtins.elemAt (builtins.split "/" site.vlans.athena.network) 2}"];
+    routes = [{Gateway = site.vlans.athena.gateway;}];
+    dns = [site.vlans.athena.gateway];
     networkConfig.IPv6AcceptRA = false;
   };
 
@@ -45,7 +44,7 @@ in {
     inherit (inventory) adminKeys;
   };
 
-  minerva.monitoring.scrapeSources = [site.lan.network];
+  minerva.monitoring.scrapeSources = [site.vlans.athena.network inventory.vieta.network];
 
   # Synology DSM
   minerva.backupPulls.apollo = {

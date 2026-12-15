@@ -87,7 +87,7 @@ spec:
           {{- range $job, $port := dict "minerva-nas-node" 9100 "minerva-nas-smartctl" 9633 }}
           - job_name: {{ $job }}
             static_configs:
-              - targets: ['{{ regexReplaceAll "/.*" $.Values.inventory.minerva.nas "" }}:{{ $port }}']
+              - targets: ['{{ $.Values.inventory.minerva.hosts.nas.ipv4 }}:{{ $port }}']
                 labels:
                   site: minerva
                   host: nas

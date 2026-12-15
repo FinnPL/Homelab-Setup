@@ -3,12 +3,13 @@
   "tagOwners": {
     "tag:tf-bootstrap": ["autogroup:admin"],
 
-    "tag:vieta-k8s":  ["tag:tf-bootstrap"],
-    "tag:cloud-edge": ["tag:tf-bootstrap"],
-    "tag:minerva":    ["tag:tf-bootstrap"],
-    "tag:ci":         ["tag:tf-bootstrap"],
+    "tag:vieta-k8s":   ["tag:tf-bootstrap"],
+    "tag:minerva-k8s": ["tag:tf-bootstrap"],
+    "tag:cloud-edge":  ["tag:tf-bootstrap"],
+    "tag:ci":          ["tag:tf-bootstrap"],
 
-    "tag:vieta-oob": ["autogroup:admin", "tag:tf-bootstrap"],
+    "tag:vieta-oob":   ["autogroup:admin", "tag:tf-bootstrap"],
+    "tag:minerva-oob": ["autogroup:admin", "tag:tf-bootstrap"],
   },
 
   "autoApprovers": {
@@ -22,11 +23,20 @@
       // OCI public subnet, advertised by the edge node.
       "10.80.1.0/24": ["tag:cloud-edge"],
 
-      // Minerva LAN.
-      "${minerva.network}": ["tag:minerva"],
+      // Minerva's Athena: the out-of-band Pi.
+      "${minerva.vlans.athena.network}": ["tag:minerva-oob"],
+
+      // Minerva's LoadBalancer VIPs, through the Connector only.
+      "${minerva.vlans.services.loadBalancers}": ["tag:minerva-k8s"],
     },
 
-    "exitNode": ["tag:vieta-k8s", "tag:cloud-edge", "tag:minerva"],
+    "exitNode": [
+      "tag:vieta-k8s",
+      "tag:vieta-oob",
+      "tag:minerva-k8s",
+      "tag:minerva-oob",
+      "tag:cloud-edge",
+    ],
   },
 
   "grants": [
@@ -44,13 +54,18 @@
       "ip":  ["*"],
     },
 
-    // CI reaches the Vieta LAN through whichever subnet router is up: the in-cluster
-    // Connector normally, the out-of-band Pi when the cluster is down. Written against
-    // the CIDR rather than a node, so failover needs no second rule.
+    // CI reaches the Vieta LAN.
     {
       "src": ["tag:ci"],
       "dst": ["${vieta.vlans.athena.network}"],
       "ip":  ["*"],
+    },
+
+    // CI reaches Minerva's Proxmox API only.
+    {
+      "src": ["tag:ci"],
+      "dst": ["${minerva.hosts.pve.ipv4}"],
+      "ip":  ["tcp:8006"],
     },
   ],
 
@@ -63,24 +78,24 @@
     },
   ],
 
-  // Asserted on every plan, so a grant change that would break the recovery path or
-  // re-merge the trust domains fails the PR instead of the tailnet.
+  // Asserted on every plan: CI keeps its way into Vieta and Minerva, and no machine reaches the management of a site it does not belong to.
   "tests": [
     {
-      "src": "tag:ci",
-      "accept": [
-        "${vieta.hosts.nuc.ipv4}:8006",
-        "${vieta.hosts.cp1.ipv4}:6443",
-      ],
+      "src":    "tag:ci",
+      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006"],
+      "deny":   ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.nas.ipv4}:22", "${minerva.hosts.nas.ipv4}:9100"],
     },
+%{ for tag in ["tag:minerva-oob", "tag:minerva-k8s", "tag:cloud-edge"] ~}
     {
-      // Minerva used to carry tag:ci. It must no longer reach Vieta.
-      "src":  "tag:minerva",
-      "deny": ["${vieta.hosts.nuc.ipv4}:8006"],
+      "src":  "${tag}",
+      "deny": ["${vieta.hosts.nuc.ipv4}:22", "${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443"],
     },
+%{ endfor ~}
+%{ for tag in ["tag:vieta-k8s", "tag:vieta-oob", "tag:cloud-edge"] ~}
     {
-      "src":  "tag:cloud-edge",
-      "deny": ["${vieta.hosts.nuc.ipv4}:8006"],
+      "src":  "${tag}",
+      "deny": ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.pve.ipv4}:8006"],
     },
+%{ endfor ~}
   ],
 }

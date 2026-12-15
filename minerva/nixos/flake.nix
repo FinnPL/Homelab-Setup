@@ -51,7 +51,7 @@
 
     # Built on the target (remoteBuild)
     deploy.nodes.nas = {
-      hostname = inventory.address inventory.minerva.nas;
+      hostname = inventory.minerva.hosts.nas.ipv4;
       sshUser = "root";
       remoteBuild = true;
       profiles.system.path = deployPkgs.deploy-rs.lib.activate.nixos self.nixosConfigurations.nas;
