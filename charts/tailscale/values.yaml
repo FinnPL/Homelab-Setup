@@ -1,6 +1,6 @@
 tailscale-operator:
   operatorConfig:
-    hostname: tailscale-operator
+    hostname: operator-aah1
     logging: info
     defaultTags:
       - "tag:vieta-k8s"
