@@ -72,12 +72,12 @@ resource "proxmox_virtual_environment_vm" "nas" {
     datastore_id = "local-zfs"
     ip_config {
       ipv4 {
-        address = local.minerva.nas
-        gateway = local.minerva.lan.gateway
+        address = "${local.minerva.hosts.nas.ipv4}/${split("/", local.minerva.vlans.athena.network)[1]}"
+        gateway = local.minerva.vlans.athena.gateway
       }
     }
     dns {
-      servers = [local.minerva.lan.dns]
+      servers = [local.minerva.vlans.athena.gateway]
     }
     # The bootstrap image takes the same YubiKeys as the installed system.
     user_account {
@@ -101,7 +101,7 @@ resource "proxmox_virtual_environment_vm" "nas" {
   }
 
   lifecycle {
-    # Only the first boot used the image.
-    ignore_changes = [disk[0].import_from]
+    # Only the first boot used the image and cloud-init.
+    ignore_changes = [disk[0].import_from, initialization]
   }
 }

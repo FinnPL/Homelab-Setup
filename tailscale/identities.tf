@@ -21,14 +21,6 @@ resource "tailscale_federated_identity" "fplnet" {
   tags        = ["tag:ci"]
 }
 
-resource "tailscale_federated_identity" "minerva" {
-  description = "GitHub Actions minerva environment"
-  issuer      = local.github_issuer
-  subject     = format(local.subject, "minerva")
-  scopes      = ["auth_keys"]
-  tags        = ["tag:minerva"]
-}
-
 # The k8s operator mints a key per device continuously, so it needs a standing credential.
 resource "tailscale_oauth_client" "vieta_operator" {
   description = "Vieta tailscale-operator"
@@ -50,8 +42,7 @@ resource "vault_kv_secret_v2" "operator_oauth" {
 output "federated_identity_client_ids" {
   description = "Set these as repo variables so the workflows can authenticate"
   value = {
-    vieta   = tailscale_federated_identity.vieta.id
-    minerva = tailscale_federated_identity.minerva.id
-    fplnet  = tailscale_federated_identity.fplnet.id
+    vieta  = tailscale_federated_identity.vieta.id
+    fplnet = tailscale_federated_identity.fplnet.id
   }
 }
