@@ -8,7 +8,7 @@ metadata:
 spec:
   tags:
     - tag:vieta-k8s
-  hostname: k8s-exit-node
+  hostname: connector-aah1
   exitNode: true
   subnetRouter:
     advertiseRoutes:
