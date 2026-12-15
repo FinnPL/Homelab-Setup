@@ -39,6 +39,7 @@ th { text-align:left; font-weight:500; color:var(--ink-3); font-family:var(--mon
 td { padding:7px 12px 7px 0; border-top:1px solid var(--rule); vertical-align:baseline; }
 td code { white-space:nowrap; }
 th.num, td.num { padding-right:0; padding-left:12px; }
+th.num + th, td.num + td { padding-left:16px; }
 td.asn { font-family:var(--mono); font-size:.82rem; color:var(--ink-2); white-space:nowrap; }
 tr.here td { font-weight:600; }
 tr.here td:first-child::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:8px; vertical-align:1px; }
