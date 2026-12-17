@@ -111,7 +111,7 @@ data "talos_machine_configuration" "controlplane" {
       apiVersion = "v1alpha1"
       kind       = "KubeAPIServerConfig"
       env = {
-        GOMEMLIMIT = "1536MiB"
+        GOMEMLIMIT = "2048MiB"
       }
     }),
     yamlencode({
