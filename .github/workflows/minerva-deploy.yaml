@@ -7,12 +7,14 @@ on:
       - main
     paths:
       - "minerva/02-infrastructure/**"
+      - "minerva/03-services/**"
       - "inventory/minerva.json"
       - "inventory/trust/admin-keys.pub"
       - ".github/workflows/minerva-deploy.yaml"
   pull_request:
     paths:
       - "minerva/02-infrastructure/**"
+      - "minerva/03-services/**"
       - "inventory/minerva.json"
       - "inventory/trust/admin-keys.pub"
       - ".github/workflows/minerva-deploy.yaml"
@@ -29,16 +31,20 @@ permissions:
   id-token: write
 
 jobs:
-  infrastructure:
-    name: "minerva/02-infrastructure"
+  terraform:
+    name: "minerva/${{ matrix.layer }}"
     runs-on: ubuntu-latest
     environment: minerva
+    strategy:
+      max-parallel: 1
+      matrix:
+        layer: [02-infrastructure, 03-services]
     concurrency:
-      group: ${{ github.event_name == 'pull_request' && format('terraform-minerva-02-pr-{0}', github.event.pull_request.number) || 'terraform-minerva-02' }}
+      group: ${{ github.event_name == 'pull_request' && format('terraform-minerva-{0}-pr-{1}', matrix.layer, github.event.pull_request.number) || format('terraform-minerva-{0}', matrix.layer) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     defaults:
       run:
-        working-directory: ./minerva/02-infrastructure
+        working-directory: ./minerva/${{ matrix.layer }}
     env:
       TF_IN_AUTOMATION: "true"
       TF_INPUT: "false"
@@ -86,8 +92,8 @@ jobs:
         uses: ./.github/actions/terraform-plan-comment
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          working-directory: ./minerva/02-infrastructure
-          header: "Terraform Plan (minerva/02-infrastructure)"
+          working-directory: ./minerva/${{ matrix.layer }}
+          header: "Terraform Plan (minerva/${{ matrix.layer }})"
 
       - name: Check Plan Status
         if: steps.plan.outcome == 'failure'
