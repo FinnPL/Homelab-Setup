@@ -14,3 +14,31 @@ variable "proxmox_api_token" {
   type        = string
   sensitive   = true
 }
+
+variable "pve_pool" {
+  description = "Proxmox pool the token may create guests in"
+  type        = string
+  default     = "minerva"
+}
+
+variable "pve_storage" {
+  description = "Proxmox storage for VM disks"
+  type        = string
+  default     = "local-zfs"
+}
+
+variable "gw1_fbg1_config" {
+  description = "FPLNET gateway VM (addresses come from inventory/minerva.json)"
+  type = object({
+    vmid      = number
+    cores     = number
+    memory    = number
+    disk_size = number
+  })
+  default = {
+    vmid      = 495
+    cores     = 2
+    memory    = 2048
+    disk_size = 16
+  }
+}
