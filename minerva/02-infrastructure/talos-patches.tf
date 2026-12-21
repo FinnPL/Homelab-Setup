@@ -57,7 +57,7 @@ locals {
     }),
   ]
 
-  # Per node: its name and its services leg. Athena is set by cloud-init (talos.tf).
+  # Per node: its name and its two legs.
   talos_node_patches = {
     for name, node in local.talos_nodes : name => [
       yamlencode({
@@ -65,6 +65,24 @@ locals {
         kind       = "HostnameConfig"
         hostname   = node.k8sNode
         auto       = "off"
+      }),
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "LinkAliasConfig"
+        name       = "athena"
+        selector   = { match = "mac(link.permanent_addr) == \"${node.mac}\"" }
+      }),
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "LinkConfig"
+        name       = "athena"
+        addresses  = [{ address = node.athena_cidr }]
+        routes     = [{ gateway = local.athena.gateway }]
+      }),
+      yamlencode({
+        apiVersion  = "v1alpha1"
+        kind        = "ResolverConfig"
+        nameservers = [{ address = local.athena.gateway }]
       }),
       yamlencode({
         apiVersion = "v1alpha1"
