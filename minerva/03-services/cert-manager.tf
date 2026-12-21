@@ -45,6 +45,12 @@ resource "helm_release" "cert_manager" {
           limits   = { memory = "64Mi" }
         }
       }
+      startupapicheck = {
+        resources = {
+          requests = { cpu = "10m", memory = "32Mi" }
+          limits   = { memory = "64Mi" }
+        }
+      }
     })
   ]
 
