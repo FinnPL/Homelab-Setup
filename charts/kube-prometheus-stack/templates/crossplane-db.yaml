@@ -1,3 +1,4 @@
+{{- if eq .Values.site "vieta" }}
 {{- $poolerMode := "shared" -}}
 {{- $dedicatedPoolerPoolMode := "transaction" -}}
 {{- with .Values.crossplane -}}
@@ -29,3 +30,4 @@ spec:
 {{- end }}
   writeConnectionSecretToRef:
     name: grafana-db-credentials
+{{- end }}

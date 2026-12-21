@@ -7,5 +7,6 @@ namespaces:
   - external-secrets
   - kyverno
   - local-path-storage
+  - monitoring
   - tailscale
   - tetragon

@@ -36,6 +36,7 @@ spec:
           labels:
             severity: warning
 
+        {{- if .Values.hubble }}
         - alert: HubbleRelayTargetsMissing
           annotations:
             description: Hubble relay targets disappeared from Prometheus target discovery.
@@ -44,3 +45,4 @@ spec:
           for: 15m
           labels:
             severity: warning
+        {{- end }}
