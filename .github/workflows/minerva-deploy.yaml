@@ -1,0 +1,100 @@
+name: "Minerva: deploy"
+
+# Terraform for Minerva
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "minerva/02-infrastructure/**"
+      - "inventory/minerva.json"
+      - "inventory/trust/admin-keys.pub"
+      - ".github/workflows/minerva-deploy.yaml"
+  pull_request:
+    paths:
+      - "minerva/02-infrastructure/**"
+      - "inventory/minerva.json"
+      - "inventory/trust/admin-keys.pub"
+      - ".github/workflows/minerva-deploy.yaml"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Run terraform apply (dangerous)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  infrastructure:
+    name: "minerva/02-infrastructure"
+    runs-on: ubuntu-latest
+    environment: minerva
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('terraform-minerva-02-pr-{0}', github.event.pull_request.number) || 'terraform-minerva-02' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: ./minerva/02-infrastructure
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read secrets from Vault
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+        with:
+          url: https://vault.cloud.lippok.dev
+          method: jwt
+          path: github-actions
+          role: ${{ github.ref == 'refs/heads/main' && 'minerva' || 'minerva-plan' }}
+          jwtGithubAudience: https://vault.cloud.lippok.dev
+          secrets: |
+            kv/data/minerva/proxmox api-token | TF_VAR_proxmox_api_token
+
+      - name: Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TAILSCALE_MINERVA_CLIENT_ID }}
+          audience: api.tailscale.com/${{ vars.TAILSCALE_MINERVA_CLIENT_ID }}
+          tags: tag:ci
+
+      - name: Setup Terraform + AWS
+        uses: ./.github/actions/tf-aws-setup
+        with:
+          vault-role: ${{ github.ref == 'refs/heads/main' && 'minerva' || 'minerva-plan' }}
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -lock-timeout=10m -out .planfile -input=false
+        continue-on-error: true
+
+      - name: Comment Terraform Plan
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/terraform-plan-comment
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: ./minerva/02-infrastructure
+          header: "Terraform Plan (minerva/02-infrastructure)"
+
+      - name: Check Plan Status
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
+
+      - name: Terraform Apply
+        if: |
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))
+        run: terraform apply -lock-timeout=10m -auto-approve -input=false .planfile
