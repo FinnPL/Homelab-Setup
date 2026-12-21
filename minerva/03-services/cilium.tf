@@ -64,6 +64,7 @@ resource "kubectl_manifest" "l2_policy" {
     kind       = "CiliumL2AnnouncementPolicy"
     metadata   = { name = "services" }
     spec = {
+      serviceSelector = { matchExpressions = [{ key = "lippok.dev/public", operator = "DoesNotExist" }] }
       interfaces      = ["^ens19$"]
       loadBalancerIPs = true
     }
@@ -99,7 +100,7 @@ resource "kubectl_manifest" "bgp_peer" {
     }
   })
 
-  depends_on = [kubectl_manifest.bgp_pods]
+  depends_on = [kubectl_manifest.bgp_pods, kubectl_manifest.bgp_public_services]
 }
 
 resource "kubectl_manifest" "bgp_cluster" {
@@ -123,4 +124,36 @@ resource "kubectl_manifest" "bgp_cluster" {
   })
 
   depends_on = [kubectl_manifest.bgp_peer]
+}
+
+# The f92 site anycast
+resource "kubectl_manifest" "site_anycast_pool" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumLoadBalancerIPPool"
+    metadata   = { name = "public-site-anycast" }
+    spec = {
+      blocks          = [{ cidr = cidrsubnet(local.fplnet.prefixes.siteAnycast, 16, 0) }]
+      serviceSelector = { matchLabels = { "lippok.dev/public" = "site-anycast" } }
+    }
+  })
+
+  depends_on = [helm_release.cilium]
+}
+
+resource "kubectl_manifest" "bgp_public_services" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumBGPAdvertisement"
+    metadata   = { name = "public-services", labels = { advertise = "gw1-fbg1" } }
+    spec = {
+      advertisements = [{
+        advertisementType = "Service"
+        service           = { addresses = ["LoadBalancerIP"] }
+        selector          = { matchExpressions = [{ key = "lippok.dev/public", operator = "Exists" }] }
+      }]
+    }
+  })
+
+  depends_on = [helm_release.cilium]
 }

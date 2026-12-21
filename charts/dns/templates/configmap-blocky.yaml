@@ -1,3 +1,5 @@
+{{- $site := index .Values.inventory .Values.site }}
+{{- $net := splitList "." $site.network -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -12,8 +14,8 @@ data:
 
     conditional:
       mapping:
-        athena: {{ .Values.inventory.vieta.vlans.athena.gateway }}
-        10.10.in-addr.arpa: {{ .Values.inventory.vieta.vlans.athena.gateway }}
+        athena: {{ $site.vlans.athena.gateway }}
+        {{ index $net 1 }}.{{ index $net 0 }}.in-addr.arpa: {{ $site.vlans.athena.gateway }}
 
     customDNS:
       customTTL: 1h
