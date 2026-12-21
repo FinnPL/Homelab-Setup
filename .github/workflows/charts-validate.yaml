@@ -126,8 +126,10 @@ jobs:
         run: |
           d="charts/${{ matrix.chart.name }}"
           [ -f "$d/Chart.yaml" ] || { echo "plain manifest dir — skipping lint"; exit 0; }
+          site_values=()
+          [ -f "$d/values-${{ matrix.chart.site }}.yaml" ] && site_values=(-f "$d/values-${{ matrix.chart.site }}.yaml")
           mapfile -t inventory < <(jq -r '.[] | "-f\ninventory/\(.).json"' <<< "$INVENTORY")
-          helm lint "$d" "${inventory[@]}"
+          helm lint "$d" "${site_values[@]}" "${inventory[@]}"
 
       # Render into the real destination namespace, with the site's values file and inventory files as the ApplicationSet adds them.
       # Nulls are dropped as the apiserver does before admission.
