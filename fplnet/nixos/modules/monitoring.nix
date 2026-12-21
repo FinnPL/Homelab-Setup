@@ -101,7 +101,7 @@ in {
     };
 
     networking.firewall.extraInputRules = ''
-      iifname { ${interfaces} } ip6 saddr ${inventory.vieta.podNetwork} tcp dport { ${lib.concatMapStringsSep ", " toString ([exporters.node.port exporters.bird.port exporters.smokeping.port exporters.wireguard.port] ++ cfg.extraPorts)} } accept
+      iifname { ${interfaces} } ip6 saddr ${inventory.vieta.cluster.podNetwork} tcp dport { ${lib.concatMapStringsSep ", " toString ([exporters.node.port exporters.bird.port exporters.smokeping.port exporters.wireguard.port] ++ cfg.extraPorts)} } accept
     '';
   };
 }

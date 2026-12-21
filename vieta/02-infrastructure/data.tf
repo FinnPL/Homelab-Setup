@@ -39,7 +39,7 @@ locals {
     pi3 = "pi"
   }
 
-  talos_controlplane_ip = local.hosts.cp1.ipv4
+  talos_controlplane_ip = local.hosts[local.vieta.cluster.controlplane].ipv4
   talos_db_worker_ip    = local.hosts.db1.ipv4
   talos_pi_ips          = [for name, kind in local.talos_node_kinds : local.hosts[name].ipv4 if kind == "pi"]
 }

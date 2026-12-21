@@ -21,7 +21,7 @@
         description "${name}";
         neighbor ${nodeAddress octet} as K8S_AS;
         ipv6 {
-          import where net ~ [ ${vieta.podNetwork}{64,64}, ${vieta.publicServicePool}{128,128}, ${prefixes.siteAnycast}{128,128} ];
+          import where net ~ [ ${vieta.cluster.podNetwork}{64,64}, ${vieta.cluster.publicServicePool}{128,128}, ${prefixes.siteAnycast}{128,128} ];
           import limit 32 action block;
           export none;
         };
@@ -35,7 +35,7 @@ in {
       router id ${address host.uplink.v4};
 
       define OWN_AS = ${toString fplnet.asn};
-      define K8S_AS = ${toString vieta.clusterAsn};
+      define K8S_AS = ${toString vieta.cluster.asn};
 
       protocol device {}
 
