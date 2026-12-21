@@ -28,6 +28,7 @@ data "terraform_remote_state" "infrastructure" {
 
 locals {
   minerva = jsondecode(file("${path.module}/../../inventory/minerva.json")).inventory.minerva
+  fplnet  = jsondecode(file("${path.module}/../../inventory/fplnet.json")).inventory.fplnet
 
   kubeconfig = yamldecode(data.terraform_remote_state.infrastructure.outputs.kubeconfig)
   cluster = {

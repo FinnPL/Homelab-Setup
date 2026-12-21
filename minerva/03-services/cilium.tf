@@ -21,6 +21,7 @@ resource "helm_release" "cilium" {
         requireIPv6PodCIDR = true
       }
 
+      bgpControlPlane = { enabled = true }
       l2announcements = { enabled = true }
       hubble          = { enabled = false }
 
@@ -66,4 +67,57 @@ resource "kubectl_manifest" "l2_policy" {
   })
 
   depends_on = [helm_release.cilium]
+}
+
+resource "kubectl_manifest" "bgp_pods" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumBGPAdvertisement"
+    metadata   = { name = "pods", labels = { advertise = "gw1-fbg1" } }
+    spec       = { advertisements = [{ advertisementType = "PodCIDR" }] }
+  })
+
+  depends_on = [helm_release.cilium]
+}
+
+resource "kubectl_manifest" "bgp_peer" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumBGPPeerConfig"
+    metadata   = { name = "gw1-fbg1" }
+    spec = {
+      timers          = { holdTimeSeconds = 9, keepAliveTimeSeconds = 3, connectRetryTimeSeconds = 5 }
+      gracefulRestart = { enabled = true, restartTimeSeconds = 120 }
+      families = [{
+        afi            = "ipv6"
+        safi           = "unicast"
+        advertisements = { matchLabels = { advertise = "gw1-fbg1" } }
+      }]
+    }
+  })
+
+  depends_on = [kubectl_manifest.bgp_pods]
+}
+
+resource "kubectl_manifest" "bgp_cluster" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumBGPClusterConfig"
+    metadata   = { name = "gw1-fbg1" }
+    spec = {
+      nodeSelector = { matchLabels = { "kubernetes.io/os" = "linux" } }
+      bgpInstances = [{
+        name     = "minerva"
+        localASN = local.minerva.cluster.asn
+        peers = [{
+          name          = "gw1-fbg1"
+          peerASN       = local.fplnet.asn
+          peerAddress   = split("/", local.fplnet.routers["gw1-fbg1"].interfaces.services.v6)[0]
+          peerConfigRef = { name = "gw1-fbg1" }
+        }]
+      }]
+    }
+  })
+
+  depends_on = [kubectl_manifest.bgp_peer]
 }

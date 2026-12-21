@@ -5,6 +5,13 @@
       "network": "10.0.0.0/16",
       "unifiController": "10.0.0.1",
       "fritzbox": "192.168.178.1",
+      "cluster": {
+        "controlplane": "cp1",
+        "asn": 4201218255,
+        "podNetwork": "2a0c:b641:f95:8100::/56",
+        "publicServicePool": "2a0c:b641:f95:8000::/64",
+        "pki": { "k8s": "pki-minerva-k8s", "talos": "pki-minerva-talos" }
+      },
       "vlans": {
         "athena": { "vlan": 2, "network": "10.0.1.0/24", "gateway": "10.0.1.1" },
         "services": {
