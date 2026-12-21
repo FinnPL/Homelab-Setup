@@ -27,7 +27,12 @@
   # What an edge takes from each gateway.
   gatewayRoutes = {
     gw1-aah1 = "net = ${vieta.prefix} || net ~ [ ${prefixes.siteAnycast}{128,128} ]";
-    gw1-fbg1 = "net = ${minerva.prefix}";
+    gw1-fbg1 = "net = ${minerva.prefix} || net ~ [ ${prefixes.siteAnycast}{128,128} ]";
+  };
+  nearestGateway = {
+    er1-fra1 = "gw1-fbg1";
+    er1-dus1 = "gw1-aah1";
+    er1-ams1 = "gw1-aah1";
   };
   siteRoutes = lib.concatStringsSep " || " (lib.attrValues gatewayRoutes);
   otherEdges = lib.filter (n: lib.hasPrefix "er" n && n != host) (lib.attrNames routers);
@@ -40,7 +45,7 @@
     channel =
       if gw
       then [
-        "import where net = ${routers.${peer}.loopback}/128 || ${gatewayRoutes.${peer}};"
+        "import filter { if !(net = ${routers.${peer}.loopback}/128 || ${gatewayRoutes.${peer}}) then reject; ${lib.optionalString (nearestGateway.${host} == peer) "if net ~ [ ${prefixes.siteAnycast}{128,128} ] then bgp_local_pref = 150; "}accept; };"
         ''export where proto = "loopback" || proto = "default_v6";''
       ]
       else [
