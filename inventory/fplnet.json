@@ -116,6 +116,30 @@
             "gw1-aah1",
             "gw1.aah1.fplnet.net"
           ]
+        },
+        "gw1-fbg1": {
+          "loopback": "2a0c:b641:f95::1",
+          "uplink": {
+            "interface": "uplink",
+            "mac": "bc:24:11:01:00:95",
+            "v4": "10.0.1.95/24"
+          },
+          "interfaces": {
+            "services": {
+              "mac": "bc:24:11:01:03:95",
+              "v4": "10.0.3.1/24",
+              "v6": "2a0c:b641:f95:30::1/64"
+            }
+          },
+          "wireguard": "UyDQ0p9BSx6WL8gpVhu65PGQFVWrTnhOlsHxotL5TTw=",
+          "rosenpassKey": "7cfa3410ec3c0ed2da125526c48ded0ab6395e67ad9f6f8a3d51bed0cc52546b",
+          "ssh": "10.0.1.95",
+          "principals": [
+            "10.0.1.95",
+            "2a0c:b641:f95::1",
+            "gw1-fbg1",
+            "gw1.fbg1.fplnet.net"
+          ]
         }
       },
       "rosenpassPort": 51841,
@@ -170,6 +194,33 @@
           "addresses": {
             "er1-fra1": "2a0c:b641:f9a:1000::",
             "gw1-aah1": "2a0c:b641:f9a:1000::1"
+          }
+        },
+        "er1-dus1/gw1-fbg1": {
+          "port": 51825,
+          "rosenpass": true,
+          "gatewayPort": 51832,
+          "addresses": {
+            "er1-dus1": "2a0c:b641:f98:1010::",
+            "gw1-fbg1": "2a0c:b641:f98:1010::1"
+          }
+        },
+        "er1-ams1/gw1-fbg1": {
+          "port": 51825,
+          "rosenpass": true,
+          "gatewayPort": 51836,
+          "addresses": {
+            "er1-ams1": "2a0c:b641:f99:1010::",
+            "gw1-fbg1": "2a0c:b641:f99:1010::1"
+          }
+        },
+        "er1-fra1/gw1-fbg1": {
+          "port": 51825,
+          "rosenpass": true,
+          "gatewayPort": 51831,
+          "addresses": {
+            "er1-fra1": "2a0c:b641:f9a:1010::",
+            "gw1-fbg1": "2a0c:b641:f9a:1010::1"
           }
         }
       },

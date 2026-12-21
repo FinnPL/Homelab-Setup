@@ -74,6 +74,16 @@
         specialArgs = {inherit inputs inventory;};
         modules = [./hosts/gw1-aah1];
       };
+
+      # Minerva gateway, VM on the Proxmox host in Freiburg
+      gw1-fbg1 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {inherit inputs inventory;};
+        modules = [
+          disko.nixosModules.disko
+          ./hosts/gw1-fbg1
+        ];
+      };
     };
 
     # CI deploys every router in the inventory

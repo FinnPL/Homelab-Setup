@@ -20,11 +20,13 @@
 in {
   imports = [
     "${modulesPath}/virtualisation/proxmox-lxc.nix"
-    ./bgp.nix
-    ./backbone.nix
     ../../modules/base.nix
+    ../../modules/gateway-backbone.nix
+    ../../modules/gateway-bgp.nix
     ../../modules/rosenpass.nix
   ];
+
+  fplnet.site = "vieta";
 
   proxmoxLXC = {
     manageNetwork = true;

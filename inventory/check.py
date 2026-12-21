@@ -60,7 +60,12 @@ def iface(where, value, version):
     return i
 
 
-def check_fplnet(fp, vieta):
+# Each site's gateway, and the /64 its tunnels take in every edge's backbone block.
+GATEWAYS = {"gw1-aah1": ("vieta", 0x1000), "gw1-fbg1": ("minerva", 0x1010)}
+
+
+def check_fplnet(fp, vieta, minerva):
+    sites = {"vieta": vieta, "minerva": minerva}
     p = fp["prefixes"]
     aggregate = net("prefixes.aggregate", p["aggregate"], 6, 44)
     edges = net("prefixes.edges", p["edges"], 6, 46)
@@ -87,6 +92,10 @@ def check_fplnet(fp, vieta):
         if not re.fullmatch(r"(er|gw)\d+-[a-z]{3}\d+", name):
             fail(w, "name is not <role><n>-<site><n> (er1-dus1, gw1-aah1)")
         edge = name.startswith("er")
+        if not edge and name not in GATEWAYS:
+            fail(w, "is no site's gateway")
+            continue
+        site = None if edge else GATEWAYS[name][0]
 
         own = set()
         loopback = addr(f"{w}.loopback", r["loopback"], 6)
@@ -95,7 +104,7 @@ def check_fplnet(fp, vieta):
             if prefix and not prefix.subnet_of(edges):
                 fail(f"{w}.prefix", f"{prefix} is outside {edges}")
         else:
-            prefix = vieta_prefix if name == "gw1-aah1" else None
+            prefix = quiet(sites[site]["prefix"])
             if "prefix" in r:
                 fail(f"{w}.prefix", "only edges own a /48")
         if loopback and prefix and loopback != prefix.network_address + 1:
@@ -144,12 +153,12 @@ def check_fplnet(fp, vieta):
                     if x:
                         own.add(x.ip)
 
-        # Vieta's gateway routes each VLAN's IPv6 /64 from ::1, on an interface named after the VLAN.
-        if name == "gw1-aah1":
+        # A site's gateway routes each VLAN's IPv6 /64 from ::1, on an interface named after the VLAN.
+        if site:
             for ifname, i in r["interfaces"].items():
-                v = vieta["vlans"].get(ifname)
+                v = sites[site]["vlans"].get(ifname)
                 if v is None or "ipv6Network" not in v:
-                    fail(f"{w}.interfaces.{ifname}", "is no vieta VLAN with an ipv6Network")
+                    fail(f"{w}.interfaces.{ifname}", f"is no {site} VLAN with an ipv6Network")
                     continue
                 try:
                     want = ipaddress.ip_interface((ipaddress.ip_network(v["ipv6Network"]).network_address + 1, 64))
@@ -157,6 +166,9 @@ def check_fplnet(fp, vieta):
                     continue
                 if i.get("v6") != str(want):
                     fail(f"{w}.interfaces.{ifname}.v6", f"is not {want}")
+                # Nothing else routes a VLAN that is only a Proxmox bridge.
+                if "bridge" in v and i.get("v4") != f"{v['gateway']}/{v['network'].split('/')[1]}":
+                    fail(f"{w}.interfaces.{ifname}.v4", f"is not {v['gateway']}, the gateway of {v['network']}")
 
         for a in own:
             if a in seen:
@@ -248,10 +260,11 @@ def check_fplnet(fp, vieta):
             fail(w, f"{a} takes ::, {b} ::1 of one /64 (got {x}, {y})")
         if n.network_address not in backbone:
             fail(w, f"{n} is outside {a}'s backbone block {backbone}")
-        if b.startswith("gw") and n.network_address != backbone.network_address:
-            fail(w, f"a gateway link is {backbone.network_address}/64")
-        if b.startswith("er") and n.network_address == backbone.network_address:
-            fail(w, f"{backbone.network_address}/64 is the gateway link")
+        reserved = {gw: ipaddress.ip_address(int(prefix.network_address) + (sub << 64)) for gw, (_, sub) in GATEWAYS.items()}
+        if b.startswith("gw") and n.network_address != reserved[b]:
+            fail(w, f"the link to {b} is {reserved[b]}/64")
+        if b.startswith("er") and n.network_address in reserved.values():
+            fail(w, f"{n} is a gateway link")
         for e, v in [(a, x), (b, y)]:
             if v in seen:
                 fail(w, f"{v} is also an address of {seen[v]}")
@@ -481,7 +494,7 @@ def check_lan(network, used, fp):
         pass
 
 
-def check_minerva(m, vieta):
+def check_minerva(m, vieta, fp):
     prefix = quiet(m["prefix"])
     site = net("minerva.network", m["network"], 4)
     other = quiet(vieta["network"])
@@ -545,6 +558,12 @@ def check_minerva(m, vieta):
             fail(f"{w}.dns", f"same name as {names[dns]}")
         names[dns] = w
 
+    # Terraform creates the gateway from hosts, NixOS configures it from the routers.
+    h, r = m["hosts"]["gw1-fbg1"], fp["routers"]["gw1-fbg1"]
+    want = (r["uplink"]["v4"].split("/")[0], r["uplink"]["mac"], r["interfaces"]["services"]["mac"])
+    if (h["ipv4"], h.get("mac"), h.get("servicesMac")) != want:
+        fail("minerva.hosts.gw1-fbg1", f"differs from routers.gw1-fbg1: {', '.join(want)}")
+
 
 def quiet(v):
     try:
@@ -599,9 +618,9 @@ def main():
     try:
         fp, vieta, minerva = load("fplnet.json"), load("vieta.json"), load("minerva.json")
         network, used = check_vieta(vieta)
-        check_fplnet(fp, vieta)
+        check_fplnet(fp, vieta, minerva)
         check_ssh_principals(fp, vieta)
-        check_minerva(minerva, vieta)
+        check_minerva(minerva, vieta, fp)
         check_prefixes(fp, vieta, minerva)
         check_lan(network, used, fp)
         for site, data in (("vieta", vieta), ("minerva", minerva)):

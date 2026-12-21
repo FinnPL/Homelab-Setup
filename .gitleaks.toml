@@ -1,0 +1,10 @@
+# The default rules
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "rosenpassKey is the sha256 of a Rosenpass public key"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^inventory/fplnet\.json$''']
+regexes = ['''^\s*"rosenpassKey": "[0-9a-f]{64}",?\s*$''']

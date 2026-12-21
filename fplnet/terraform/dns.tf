@@ -12,6 +12,8 @@ locals {
     "er1.fra1"             = local.routers["er1-fra1"].loopback
     "gw1.aah1"             = local.routers["gw1-aah1"].loopback
     "services.gw1.aah1"    = split("/", local.routers["gw1-aah1"].interfaces.services.v6)[0]
+    "gw1.fbg1"             = local.routers["gw1-fbg1"].loopback
+    "services.gw1.fbg1"    = split("/", local.routers["gw1-fbg1"].interfaces.services.v6)[0]
     "ens18.er1.ams1"       = split("/", local.routers["er1-ams1"].uplink.v6)[0]
     "interix.er1.ams1"     = split("/", local.routers["er1-ams1"].interfaces.interix.v6)[0]
     "ens18.er1.dus1"       = split("/", local.routers["er1-dus1"].uplink.v6)[0]
@@ -28,6 +30,12 @@ locals {
     "wg-er1-ams1.er1.fra1" = local.links["er1-ams1/er1-fra1"].addresses["er1-fra1"]
     "wg-gw1-aah1.er1.fra1" = local.links["er1-fra1/gw1-aah1"].addresses["er1-fra1"]
     "wg-er1-fra1.gw1.aah1" = local.links["er1-fra1/gw1-aah1"].addresses["gw1-aah1"]
+    "wg-gw1-fbg1.er1.dus1" = local.links["er1-dus1/gw1-fbg1"].addresses["er1-dus1"]
+    "wg-er1-dus1.gw1.fbg1" = local.links["er1-dus1/gw1-fbg1"].addresses["gw1-fbg1"]
+    "wg-gw1-fbg1.er1.ams1" = local.links["er1-ams1/gw1-fbg1"].addresses["er1-ams1"]
+    "wg-er1-ams1.gw1.fbg1" = local.links["er1-ams1/gw1-fbg1"].addresses["gw1-fbg1"]
+    "wg-gw1-fbg1.er1.fra1" = local.links["er1-fra1/gw1-fbg1"].addresses["er1-fra1"]
+    "wg-er1-fra1.gw1.fbg1" = local.links["er1-fra1/gw1-fbg1"].addresses["gw1-fbg1"]
     "wg-r64-fra4.er1.dus1" = split("/", local.routers["er1-dus1"].interfaces["wg-r64-fra4"].v6)[0]
   }
 

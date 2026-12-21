@@ -1,4 +1,4 @@
-# Tunnels to every edge. A connection that came in through one leaves through it again.
+# A site gateway's tunnels to every edge. A connection that came in through one leaves through it again.
 {
   config,
   inventory,
@@ -7,6 +7,7 @@
 }: let
   inherit (inventory) address;
   inherit (inventory.fplnet) routers links;
+  host = config.networking.hostName;
 
   tunnel = {
     name,
@@ -65,41 +66,27 @@
     };
   };
 
-  dus1Link = links."er1-dus1/gw1-aah1";
-  ams1Link = links."er1-ams1/gw1-aah1";
-  fra1Link = links."er1-fra1/gw1-aah1";
-
-  dus1 = tunnel {
-    name = "wg-er1-dus1";
-    publicKey = routers.er1-dus1.wireguard;
-    endpoint = "${address routers.er1-dus1.uplink.v4}:${toString dus1Link.port}";
-    listenPort = dus1Link.gatewayPort;
-    address = "${dus1Link.addresses.gw1-aah1}/127";
-    inherit (routers.er1-dus1) siit;
-    table = 1001;
+  # The routing table and connection mark of each edge's tunnel
+  tables = {
+    er1-dus1 = 1001;
+    er1-ams1 = 1002;
+    er1-fra1 = 1003;
   };
 
-  ams1 = tunnel {
-    name = "wg-er1-ams1";
-    publicKey = routers.er1-ams1.wireguard;
-    endpoint = "${address routers.er1-ams1.uplink.v4}:${toString ams1Link.port}";
-    listenPort = ams1Link.gatewayPort;
-    address = "${ams1Link.addresses.gw1-aah1}/127";
-    inherit (routers.er1-ams1) siit;
-    table = 1002;
-  };
+  edgeTunnel = edge: let
+    link = links."${edge}/${host}";
+  in
+    tunnel {
+      name = "wg-${edge}";
+      publicKey = routers.${edge}.wireguard;
+      endpoint = "${address routers.${edge}.uplink.v4}:${toString link.port}";
+      listenPort = link.gatewayPort;
+      address = "${link.addresses.${host}}/127";
+      inherit (routers.${edge}) siit;
+      table = tables.${edge};
+    };
 
-  fra1 = tunnel {
-    name = "wg-er1-fra1";
-    publicKey = routers.er1-fra1.wireguard;
-    endpoint = "${address routers.er1-fra1.uplink.v4}:${toString fra1Link.port}";
-    listenPort = fra1Link.gatewayPort;
-    address = "${fra1Link.addresses.gw1-aah1}/127";
-    inherit (routers.er1-fra1) siit;
-    table = 1003;
-  };
-
-  tunnels = [dus1 ams1 fra1];
+  tunnels = map edgeTunnel (lib.sort (a: b: tables.${a} < tables.${b}) (lib.attrNames tables));
   marks = lib.concatMapStringsSep ", " (t: ''"${t.name}" : ${toString t.table}'') tunnels;
 in {
   systemd.network = {
