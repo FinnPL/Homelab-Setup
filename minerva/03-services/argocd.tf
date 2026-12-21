@@ -3,7 +3,7 @@ resource "helm_release" "prometheus_operator_crds" {
   name       = "prometheus-operator-crds"
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "prometheus-operator-crds"
-  version    = "33.0.2"
+  version    = "34.0.0"
   namespace  = "kube-system"
 
   # The CRDs stay when this goes.
