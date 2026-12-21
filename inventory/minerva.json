@@ -20,6 +20,7 @@
         "nas": { "ipv4": "10.0.1.11", "dns": "nas.athena" },
         "kvm": { "ipv4": "10.0.1.45", "dns": "kvm.athena" },
         "zeus": { "ipv4": "10.0.1.63", "dns": "zeus.athena" },
+        "gw1-fbg1": { "ipv4": "10.0.1.95", "mac": "bc:24:11:01:00:95", "servicesMac": "bc:24:11:01:03:95", "dns": "gw1-fbg1.athena" },
         "oob1-fbg1": { "ipv4": "10.0.1.75", "mac": "b8:27:eb:a1:bc:84", "dns": "oob1-fbg1.athena" }
       }
     }

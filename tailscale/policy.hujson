@@ -62,11 +62,18 @@
       "ip":  ["*"],
     },
 
-    // CI reaches Minerva's Proxmox API only.
+    // CI reaches Minerva's Proxmox API.
     {
       "src": ["tag:ci"],
       "dst": ["${minerva.hosts.pve.ipv4}"],
       "ip":  ["tcp:8006"],
+    },
+
+    // fplnet-deploy.yaml deploys Minerva's gateway over SSH.
+    {
+      "src": ["tag:ci"],
+      "dst": ["${minerva.hosts["gw1-fbg1"].ipv4}"],
+      "ip":  ["tcp:22"],
     },
   ],
 
@@ -83,7 +90,7 @@
   "tests": [
     {
       "src":    "tag:ci",
-      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006"],
+      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006", "${minerva.hosts["gw1-fbg1"].ipv4}:22"],
       "deny":   ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.nas.ipv4}:22", "${minerva.hosts.nas.ipv4}:9100"],
     },
 %{ for tag in ["tag:minerva-oob", "tag:minerva-k8s", "tag:cloud-edge"] ~}

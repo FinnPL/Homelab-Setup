@@ -207,7 +207,27 @@ resource "vault_jwt_auth_backend_role" "minerva" {
     environment      = "minerva"
   }
 
-  token_policies = [vault_policy.minerva.name]
+  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name]
+  token_type     = "service"
+  token_ttl      = 1200
+  token_max_ttl  = 1200
+}
+
+resource "vault_jwt_auth_backend_role" "minerva_plan" {
+  backend         = vault_jwt_auth_backend.github_actions.path
+  role_name       = "minerva-plan"
+  role_type       = "jwt"
+  user_claim      = "job_workflow_ref"
+  bound_audiences = [var.vault_address]
+
+  bound_claims_type = "glob"
+  bound_claims = {
+    repository       = var.github_repository
+    job_workflow_ref = "${var.github_repository}/.github/workflows/minerva-deploy.yaml@*"
+    environment      = "minerva"
+  }
+
+  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name]
   token_type     = "service"
   token_ttl      = 1200
   token_max_ttl  = 1200

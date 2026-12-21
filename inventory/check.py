@@ -530,12 +530,14 @@ def check_minerva(m, vieta):
         if a and athena and (a not in athena or a in (athena.network_address, athena.broadcast_address)):
             fail(f"{w}.ipv4", f"{a} is not a host address in {athena}")
         claim(used["athena"], a, w)
-        if "mac" in h:
-            if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", h["mac"]):
-                fail(f"{w}.mac", f"{h['mac']!r} is not a lower-case MAC address")
-            elif h["mac"] in macs:
-                fail(f"{w}.mac", f"same MAC as {macs[h['mac']]}")
-            macs[h["mac"]] = w
+        for k in ("mac", "servicesMac"):
+            if k not in h:
+                continue
+            if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", h[k]):
+                fail(f"{w}.{k}", f"{h[k]!r} is not a lower-case MAC address")
+            elif h[k] in macs:
+                fail(f"{w}.{k}", f"same MAC as {macs[h[k]]}")
+            macs[h[k]] = f"{w}.{k}"
         dns = h["dns"]
         if not re.fullmatch(r"[a-z0-9-]+\.athena", dns):
             fail(f"{w}.dns", f"{dns!r} is not a <name>.athena name")
