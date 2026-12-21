@@ -8,6 +8,7 @@ on:
       - "fplnet/**"
       - "inventory/fplnet.json"
       - "inventory/vieta.json"
+      - "inventory/minerva.json"
       - "inventory/trust/**"
       - "homepage/**"
       - "brand/**"
@@ -18,6 +19,7 @@ on:
       - "fplnet/**"
       - "inventory/fplnet.json"
       - "inventory/vieta.json"
+      - "inventory/minerva.json"
       - "inventory/trust/**"
       - "homepage/**"
       - "brand/**"
@@ -64,6 +66,7 @@ jobs:
               - 'fplnet/scripts/**'
               - 'inventory/fplnet.json'
               - 'inventory/vieta.json'
+              - 'inventory/minerva.json'
               - 'inventory/trust/**'
               - 'brand/tokens.css'
               - 'brand/base.css'
@@ -223,7 +226,7 @@ jobs:
         with:
           role: fplnet
 
-      # gw1-aah1 is only reachable on the Vieta LAN.
+      # The gateways are only reachable on their site's LAN.
       - name: Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:

@@ -1,10 +1,11 @@
 {inventory, ...}: let
-  inherit (inventory) address vieta;
+  inherit (inventory) address vieta minerva;
   inherit (inventory.fplnet) asn prefixes routers links;
   host = routers.er1-dus1;
   ams1 = links."er1-dus1/er1-ams1".addresses;
   fra1 = links."er1-dus1/er1-fra1".addresses;
   gw1 = links."er1-dus1/gw1-aah1".addresses;
+  fbg1 = links."er1-dus1/gw1-fbg1".addresses;
 in {
   services.bird = {
     enable = true;
@@ -12,7 +13,7 @@ in {
       router id ${address host.uplink.v4};
 
       define OWN_AS = ${toString asn};
-      define OWN_V6 = [ ${host.prefix}, ${vieta.prefix}, ${prefixes.edgeAnycast}, ${prefixes.siteAnycast} ];
+      define OWN_V6 = [ ${host.prefix}, ${vieta.prefix}, ${minerva.prefix}, ${prefixes.edgeAnycast}, ${prefixes.siteAnycast} ];
 
       protocol device {}
 
@@ -44,17 +45,17 @@ in {
 
       filter to_upstream {
         if !site_route_ok() then reject;
-        if net = ${vieta.prefix} || net = ${prefixes.siteAnycast} then {
+        if net = ${vieta.prefix} || net = ${minerva.prefix} || net = ${prefixes.siteAnycast} then {
           bgp_path.prepend(OWN_AS);
         }
         if net ~ OWN_V6 then accept;
         reject;
       }
 
-      # Vieta and the anycast site only as a last resort over the tunnel.
+      # The sites and the anycast prefixes only as a last resort over the tunnel.
       filter to_route64 {
         if !site_route_ok() then reject;
-        if net = ${vieta.prefix} || net = ${prefixes.edgeAnycast} || net = ${prefixes.siteAnycast} then {
+        if net = ${vieta.prefix} || net = ${minerva.prefix} || net = ${prefixes.edgeAnycast} || net = ${prefixes.siteAnycast} then {
           bgp_path.prepend(OWN_AS);
           bgp_path.prepend(OWN_AS);
           bgp_path.prepend(OWN_AS);
@@ -119,7 +120,7 @@ in {
         if net ~ OWN_V6 then accept;
         if net ~ [ ${prefixes.aggregate}+ ] then reject;
         if source != RTS_BGP || net = ::/0 then reject;
-        # eBGP-learned only; iBGP carries just loopbacks, f94 and f92 addresses
+        # eBGP-learned only; iBGP carries just loopbacks, f94, f95 and f92 addresses
         if bgp_path.len = 0 then reject;
         accept;
       }
@@ -153,6 +154,8 @@ in {
     iifname "wg-er1-fra1" ip6 saddr ${fra1.er1-fra1} udp dport 3784 accept
     iifname "wg-gw1-aah1" ip6 saddr ${gw1.gw1-aah1} tcp dport 179 accept
     iifname "wg-gw1-aah1" ip6 saddr ${gw1.gw1-aah1} udp dport 3784 accept
+    iifname "wg-gw1-fbg1" ip6 saddr ${fbg1.gw1-fbg1} tcp dport 179 accept
+    iifname "wg-gw1-fbg1" ip6 saddr ${fbg1.gw1-fbg1} udp dport 3784 accept
     iifname "ens19" ip6 saddr { 2a0c:b641:701::a5:20:2409:1, 2a0c:b641:701::a5:20:2409:2 } tcp dport 179 accept
   '';
 
@@ -166,6 +169,10 @@ in {
       }
       {
         Destination = vieta.prefix;
+        Type = "unreachable";
+      }
+      {
+        Destination = minerva.prefix;
         Type = "unreachable";
       }
     ];

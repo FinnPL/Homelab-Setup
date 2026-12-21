@@ -6,7 +6,7 @@
   lib,
   ...
 }: let
-  inherit (inventory) vieta;
+  inherit (inventory) vieta minerva;
   inherit (inventory.fplnet) routers links prefixes;
   host = config.networking.hostName;
 
@@ -24,7 +24,12 @@
     })
   (lib.attrNames links);
 
-  siteRoutes = "net = ${vieta.prefix} || net ~ [ ${prefixes.siteAnycast}{128,128} ]";
+  # What an edge takes from each gateway.
+  gatewayRoutes = {
+    gw1-aah1 = "net = ${vieta.prefix} || net ~ [ ${prefixes.siteAnycast}{128,128} ]";
+    gw1-fbg1 = "net = ${minerva.prefix}";
+  };
+  siteRoutes = lib.concatStringsSep " || " (lib.attrValues gatewayRoutes);
   otherEdges = lib.filter (n: lib.hasPrefix "er" n && n != host) (lib.attrNames routers);
 
   session = {
@@ -35,7 +40,7 @@
     channel =
       if gw
       then [
-        "import where net = ${routers.${peer}.loopback}/128 || ${siteRoutes};"
+        "import where net = ${routers.${peer}.loopback}/128 || ${gatewayRoutes.${peer}};"
         ''export where proto = "loopback" || proto = "default_v6";''
       ]
       else [
@@ -60,13 +65,13 @@
 in {
   services.bird.config = lib.mkMerge [
     (lib.mkOrder 800 ''
-      # Vieta's /48 leaves an edge only while that edge has it straight from a site gateway.
+      # A site's /48 leaves an edge only while that edge has it straight from a site gateway.
       function site_route_ok() -> bool {
-        if net = ${vieta.prefix} then return proto ~ "ibgp_gw1_*";
+        if net = ${vieta.prefix} || net = ${minerva.prefix} then return proto ~ "ibgp_gw1_*";
         return true;
       }
 
-      # Another edge's loopback and /48, and the routes it has from gw1 as a fallback below our own.
+      # Another edge's loopback and /48, and the routes it has from the gateways as a fallback below our own.
       filter from_edge {
         if ${siteRoutes} then {
           bgp_local_pref = 50;

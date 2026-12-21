@@ -10,6 +10,7 @@
   sitePrefixes = {
     # Vieta and the site anycast it serves
     wg-gw1-aah1 = [inventory.vieta.prefix siteAnycast];
+    wg-gw1-fbg1 = [inventory.minerva.prefix];
   };
 
   networks = lib.attrValues config.systemd.network.networks;
