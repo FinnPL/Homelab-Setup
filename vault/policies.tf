@@ -40,6 +40,12 @@ resource "vault_policy" "vault_deploy" {
     path "${local.cluster_pki.k8s.path}/issue/*" { capabilities = ["deny"] }
     path "${local.cluster_pki.talos.path}/sign/*" { capabilities = ["deny"] }
     path "${local.cluster_pki.k8s.path}/sign/*" { capabilities = ["deny"] }
+    path "${local.cluster_pki["minerva-talos"].path}/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+    path "${local.cluster_pki["minerva-k8s"].path}/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+    path "${local.cluster_pki["minerva-talos"].path}/issue/*" { capabilities = ["deny"] }
+    path "${local.cluster_pki["minerva-k8s"].path}/issue/*" { capabilities = ["deny"] }
+    path "${local.cluster_pki["minerva-talos"].path}/sign/*" { capabilities = ["deny"] }
+    path "${local.cluster_pki["minerva-k8s"].path}/sign/*" { capabilities = ["deny"] }
 
     path "auth/token/lookup-self" { capabilities = ["read"] }
   EOT

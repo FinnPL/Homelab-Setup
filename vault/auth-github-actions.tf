@@ -207,7 +207,7 @@ resource "vault_jwt_auth_backend_role" "minerva" {
     environment      = "minerva"
   }
 
-  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name]
+  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name, vault_policy.minerva_cluster_certs["admin"].name]
   token_type     = "service"
   token_ttl      = 1200
   token_max_ttl  = 1200
@@ -227,7 +227,7 @@ resource "vault_jwt_auth_backend_role" "minerva_plan" {
     environment      = "minerva"
   }
 
-  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name]
+  token_policies = [vault_policy.aws_tfstate.name, vault_policy.minerva.name, vault_policy.minerva_cluster_certs["reader"].name]
   token_type     = "service"
   token_ttl      = 1200
   token_max_ttl  = 1200
