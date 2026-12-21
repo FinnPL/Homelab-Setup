@@ -533,7 +533,7 @@ def check_minerva(m, vieta, fp):
         used[name] = {}
         claim(used[name], gw, f"{w}.gateway")
 
-    # Every host sits on Athena.
+    # Every host sits on Athena, the Talos nodes also on services.
     athena, macs, names = nets["athena"], {}, {}
     for name, h in m["hosts"].items():
         w = f"minerva.hosts.{name}"
@@ -543,6 +543,13 @@ def check_minerva(m, vieta, fp):
         if a and athena and (a not in athena or a in (athena.network_address, athena.broadcast_address)):
             fail(f"{w}.ipv4", f"{a} is not a host address in {athena}")
         claim(used["athena"], a, w)
+        if "services" in h:
+            s, node_net, lb = addr(f"{w}.services", h["services"], 4), nets["services"], lbs["services"]
+            if s and node_net and (s not in node_net or (lb and s in lb)):
+                fail(f"{w}.services", f"{s} is not a node address in {node_net}")
+            if a and s and a.packed[3] != s.packed[3]:
+                fail(f"{w}.services", f"{s} and {a} differ in the last octet")
+            claim(used["services"], s, f"{w}.services")
         for k in ("mac", "servicesMac"):
             if k not in h:
                 continue

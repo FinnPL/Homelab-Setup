@@ -1,0 +1,103 @@
+# Machine-config patches, like Vieta's talos-patches.tf.
+locals {
+  k8s_pod_subnets     = ["10.245.0.0/16", "2a0c:b641:f95:8100::/56"]
+  k8s_service_subnets = ["10.112.0.0/12", "fd84:d57e:6e57:5100::/112"]
+
+  # Every node
+  talos_base_patches = [
+    # Accept Vault-issued client certificates.
+    yamlencode({
+      machine = {
+        acceptedCAs = [{ crt = base64encode("${chomp(data.terraform_remote_state.vault.outputs.cluster_client_ca_pem["minerva-talos"])}\n") }]
+      }
+    }),
+    yamlencode({
+      apiVersion  = "v1alpha1"
+      kind        = "KubeAPIServerCAConfig"
+      acceptedCAs = ["${chomp(data.terraform_remote_state.vault.outputs.cluster_client_ca_pem["minerva-k8s"])}\n"]
+    }),
+    yamlencode({
+      apiVersion   = "v1alpha1"
+      kind         = "UnattendedInstallConfig"
+      installer    = { image = "factory.talos.dev/installer/${talos_image_factory_schematic.vm.id}:${local.talos_version}" }
+      provisioning = { diskSelector = { match = "disk.dev_path == \"/dev/sda\"" } }
+    }),
+    # Cilium replaces Flannel and kube-proxy.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeFlannelCNIConfig"
+      "$patch"   = "delete"
+    }),
+    yamlencode({
+      apiVersion     = "v1alpha1"
+      kind           = "KubeNetworkConfig"
+      podSubnets     = local.k8s_pod_subnets
+      serviceSubnets = local.k8s_service_subnets
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      nodeIP     = { validSubnets = [local.athena.network, local.services.ipv6Network] }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeletConfig"
+      clusterDNS = [cidrhost(local.k8s_service_subnets[0], 10)]
+    }),
+  ]
+
+  talos_controlplane_patches = [
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeProxyConfig"
+      enabled    = false
+    }),
+    yamlencode({
+      cluster = { etcd = { advertisedSubnets = [local.athena.network] } }
+    }),
+  ]
+
+  # Per node: its name and its services leg. Athena is set by cloud-init (talos.tf).
+  talos_node_patches = {
+    for name, node in local.talos_nodes : name => [
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "HostnameConfig"
+        hostname   = node.k8sNode
+        auto       = "off"
+      }),
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "LinkAliasConfig"
+        name       = "services"
+        selector   = { match = "mac(link.permanent_addr) == \"${node.servicesMac}\"" }
+      }),
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "LinkConfig"
+        name       = "services"
+        addresses  = [{ address = node.services_cidr }, { address = node.services6_cidr }]
+        routes = [
+          { destination = local.services.network, table = "30" },
+          { gateway = local.services.gateway, table = "30" },
+          { gateway = split("/", local.services_gateway.v6)[0] },
+        ]
+      }),
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "RoutingRuleConfig"
+        name       = "1100"
+        src        = local.services.network
+        table      = "30"
+      }),
+      # Traffic to pods stays in the main table.
+      yamlencode({
+        apiVersion = "v1alpha1"
+        kind       = "RoutingRuleConfig"
+        name       = "1099"
+        dst        = local.k8s_pod_subnets[0]
+        table      = "main"
+      }),
+    ]
+  }
+}
