@@ -1,23 +1,7 @@
 site: minerva
 alertmanagerSecretPath: minerva/apps/alertmanager
-hubble: false
-
-bgpTools:
-  enabled: false
-dormMonitoring:
-  enabled: false
-proxmoxExporter:
-  enabled: false
-unifiExporter:
-  enabled: false
-additionalScrapeJobs: []
-fplnetRpkiValidators: []
 
 kube-prometheus-stack:
-  # Vieta's Grafana shows both sites (for now)
-  grafana:
-    enabled: false
-
   prometheus:
     prometheusSpec:
       # On every alert and federated series: which Prometheus it came from

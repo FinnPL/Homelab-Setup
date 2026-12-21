@@ -1,4 +1,4 @@
-{{- $site := index .Values.inventory .Values.site }}
+{{- $site := index .Values.inventory (required "site: set it in values-<site>.yaml" .Values.site) }}
 ---
 apiVersion: v1
 kind: Service

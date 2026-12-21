@@ -1,5 +1,6 @@
 # Site totals for lippok.dev (charts/site-data reads the site:* series). Aggregates only.
 # Every site's Prometheus records its own cluster under its own site label.
+{{- $_ := required "site: set it in values-<site>.yaml" .Values.site }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:

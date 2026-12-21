@@ -1,3 +1,4 @@
+{{- $_ := required "site: set it in values-<site>.yaml" .Values.site }}
 # Applied first: lets every pod resolve names before any deny takes effect.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
