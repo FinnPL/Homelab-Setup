@@ -1,5 +1,8 @@
+site: minerva
+tailscaleAthena: false
 namespaces:
   - argocd
   - external-secrets
   - kyverno
+  - tailscale
   - tetragon

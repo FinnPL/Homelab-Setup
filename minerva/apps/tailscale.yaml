@@ -1,0 +1,4 @@
+namespace: tailscale
+syncOptions:
+  - ServerSideApply=true
+inventory: [minerva]

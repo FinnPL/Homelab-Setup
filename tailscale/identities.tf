@@ -48,6 +48,22 @@ resource "vault_kv_secret_v2" "operator_oauth" {
   })
 }
 
+resource "tailscale_oauth_client" "minerva_operator" {
+  description = "Minerva tailscale-operator"
+  scopes      = ["auth_keys", "devices:core"]
+  tags        = ["tag:minerva-k8s"]
+}
+
+resource "vault_kv_secret_v2" "minerva_operator_oauth" {
+  mount = "kv"
+  name  = "minerva/apps/tailscale"
+
+  data_json = jsonencode({
+    oauth-client-id = tailscale_oauth_client.minerva_operator.id
+    oauth-secret    = tailscale_oauth_client.minerva_operator.key
+  })
+}
+
 output "federated_identity_client_ids" {
   description = "Set these as repo variables so the workflows can authenticate"
   value = {

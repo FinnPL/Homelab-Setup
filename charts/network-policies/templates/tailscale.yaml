@@ -1,4 +1,5 @@
 {{- if has "tailscale" .Values.namespaces }}
+{{- $site := index .Values.inventory .Values.site }}
 {{ include "np.namespaceApiserver" "tailscale" }}
 ---
 apiVersion: cilium.io/v2
@@ -48,17 +49,21 @@ spec:
             - 169.254.0.0/16
         - cidr: ::/0
           except:
-            - {{ .Values.inventory.vieta.prefix }}
+            - {{ $site.prefix }}
             - fc00::/7
             - fe80::/10
             - ff00::/8
+    {{- if .Values.tailscaleAthena }}
     - toCIDR:
-        - {{ .Values.inventory.vieta.vlans.athena.network }}
+        - {{ $site.vlans.athena.network }}
+    {{- end }}
     - toEntities:
         - host
         - remote-node
         - kube-apiserver
+    {{- if has "gateway" .Values.namespaces }}
     {{- include "np.toGateway" (dict "root" $ "via" (keys .Values.gatewayBackends | sortAlpha)) | nindent 4 }}
+    {{- end }}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dns

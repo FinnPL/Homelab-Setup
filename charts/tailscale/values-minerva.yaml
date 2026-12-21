@@ -1,0 +1,12 @@
+site: minerva
+secretPath: minerva/apps/tailscale
+connector:
+  hostname: connector-fbg1
+  tag: tag:minerva-k8s
+  athena: false
+
+tailscale-operator:
+  operatorConfig:
+    hostname: operator-fbg1
+    defaultTags:
+      - "tag:minerva-k8s"
