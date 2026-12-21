@@ -98,6 +98,19 @@ resource "proxmox_virtual_environment_vm" "talos" {
     ssd          = true
   }
 
+  dynamic "disk" {
+    for_each = each.value.data_disk_size == null ? [] : [each.value.data_disk_size]
+    content {
+      datastore_id = var.pve_storage
+      file_format  = "raw"
+      interface    = "scsi1"
+      size         = disk.value
+      iothread     = true
+      discard      = "on"
+      ssd          = true
+    }
+  }
+
   cdrom {
     file_id   = proxmox_download_file.talos_iso.id
     interface = "ide0"
@@ -167,7 +180,7 @@ data "talos_machine_configuration" "node" {
 
   config_patches = concat(
     local.talos_base_patches,
-    each.value.role == "controlplane" ? local.talos_controlplane_patches : [],
+    each.value.role == "controlplane" ? local.talos_controlplane_patches : local.talos_worker_patches,
   )
 }
 
