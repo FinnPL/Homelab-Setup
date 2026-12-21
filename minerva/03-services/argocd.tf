@@ -86,6 +86,21 @@ resource "helm_release" "argocd" {
   depends_on = [helm_release.cilium, helm_release.prometheus_operator_crds]
 }
 
+resource "kubectl_manifest" "argocd_default_project" {
+  yaml_body = yamlencode({
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "AppProject"
+    metadata   = { name = "default", namespace = kubernetes_namespace_v1.argocd.metadata[0].name }
+    spec = {
+      sourceRepos              = ["https://github.com/FinnPL/Homelab-Setup.git"]
+      destinations             = [{ server = "https://kubernetes.default.svc", namespace = "*" }]
+      clusterResourceWhitelist = [{ group = "*", kind = "*" }]
+    }
+  })
+
+  depends_on = [helm_release.argocd]
+}
+
 # Everything else follows from minerva/root.
 resource "kubectl_manifest" "argocd_root_app" {
   yaml_body = yamlencode({
@@ -104,5 +119,5 @@ resource "kubectl_manifest" "argocd_root_app" {
     }
   })
 
-  depends_on = [helm_release.argocd]
+  depends_on = [kubectl_manifest.argocd_default_project]
 }

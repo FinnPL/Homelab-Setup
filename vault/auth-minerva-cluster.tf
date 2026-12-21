@@ -5,6 +5,8 @@ resource "vault_jwt_auth_backend" "minerva_cluster" {
   description            = "Minerva Kubernetes service-account tokens"
   bound_issuer           = "https://${jsondecode(file("${path.module}/../inventory/minerva.json")).inventory.minerva.hosts.cp1.ipv4}:6443"
   jwt_validation_pubkeys = [chomp(file("${path.module}/minerva-sa-pubkey.pem"))]
+
+  depends_on = [vault_policy.vault_deploy]
 }
 
 resource "vault_jwt_auth_backend_role" "minerva_eso" {
