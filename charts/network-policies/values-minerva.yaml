@@ -2,6 +2,8 @@ site: minerva
 tailscaleAthena: false
 namespaces:
   - argocd
+  - cert-manager
+  - dns
   - external-secrets
   - kyverno
   - tailscale

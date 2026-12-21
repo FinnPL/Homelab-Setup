@@ -19,7 +19,8 @@
           "network": "10.0.3.0/24",
           "gateway": "10.0.3.1",
           "ipv6Network": "2a0c:b641:f95:30::/64",
-          "loadBalancers": "10.0.3.200/29"
+          "loadBalancers": "10.0.3.200/29",
+          "loadBalancerIPs": { "dns": "10.0.3.201" }
         }
       },
       "hosts": {

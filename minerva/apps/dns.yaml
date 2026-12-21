@@ -1,0 +1,4 @@
+namespace: dns
+syncOptions:
+  - ServerSideApply=true
+inventory: [fplnet, minerva]

@@ -1,3 +1,5 @@
-# The DoH relay; its address and PROXY port are its siteServices entry in inventory/fplnet.json.
+# The site whose inventory this renders; values-minerva.yaml sets Minerva.
+site: vieta
+# The DoH relay on the f92 site anycast, served at both sites; its address and PROXY port are its siteServices entry in inventory/fplnet.json.
 relay:
   name: dns.relay.lippok.dev
