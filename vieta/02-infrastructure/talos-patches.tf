@@ -3,7 +3,7 @@ locals {
   # Dual-stack.
   # The controller-manager gives each node a /24 and a /64.
   # ClusterIPs come from the site's ULA.
-  k8s_pod_subnets     = ["10.244.0.0/16", local.vieta.podNetwork]
+  k8s_pod_subnets     = ["10.244.0.0/16", local.vieta.cluster.podNetwork]
   k8s_service_subnets = ["10.96.0.0/12", "fd84:d57e:6e57:4100::/112"]
 
   k8s_cluster_dns = [cidrhost(local.k8s_service_subnets[0], 10)]

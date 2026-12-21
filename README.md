@@ -130,6 +130,7 @@ Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/min
 - No infrastructure credential is stored in GitHub. A job trades its OIDC token for a 20-minute Vault token scoped to its workflow.
 - Deploy roles are bound to `refs/heads/main`, so a pull request, which runs its own copy of a workflow, can only plan.
 - SSH is certificates both ways: a throwaway key signed per run, and host certificates that `ssh-cert-converge` renews every week.
+- Admin machines work the same way: [`access/`](access) is a Home Manager module which feeds kubectl, talosctl and ssh certificates of at most 8 hours, renewed on use.
 - A certificate works on one site only: each Vault role signs its site's principal, and each host accepts only its own.
 - Break-glass: the two YubiKeys that hold the NAS also log in as root on the routers.
 

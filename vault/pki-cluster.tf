@@ -1,8 +1,10 @@
 # Short-lived client certificates for the Vieta cluster.
 locals {
+  vieta_cluster = jsondecode(file("${path.module}/../inventory/vieta.json")).inventory.vieta.cluster
+
   cluster_pki = {
     talos = {
-      path        = "pki-talos"
+      path        = local.vieta_cluster.pki.talos
       description = "Talos API client CA (role from the certificate Organization)"
       common_name = "Vieta Talos client CA"
       groups = {
@@ -11,7 +13,7 @@ locals {
       }
     }
     k8s = {
-      path        = "pki-k8s"
+      path        = local.vieta_cluster.pki.k8s
       description = "Kubernetes API client CA (groups bound by 03-services RBAC)"
       common_name = "Vieta Kubernetes client CA"
       groups = {

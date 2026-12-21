@@ -198,7 +198,7 @@ locals {
   vieta = jsondecode(file("${path.module}/../../inventory/vieta.json")).inventory.vieta
 
   public_v6_pools = {
-    vieta        = local.vieta.publicServicePool
+    vieta        = local.vieta.cluster.publicServicePool
     site-anycast = cidrsubnet(local.fplnet.prefixes.siteAnycast, 16, 0) # its first /64
   }
 }
@@ -262,7 +262,7 @@ resource "kubectl_manifest" "cilium_bgp_cluster" {
       bgpInstances = [
         {
           name     = "vieta"
-          localASN = local.vieta.clusterAsn
+          localASN = local.vieta.cluster.asn
           # gw1-aah1 in the services VLAN.
           peers = [
             {
