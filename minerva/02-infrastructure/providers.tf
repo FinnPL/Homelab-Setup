@@ -6,6 +6,10 @@ terraform {
       source  = "bpg/proxmox"
       version = "0.125.1"
     }
+    talos = {
+      source  = "siderolabs/talos"
+      version = "0.12.0"
+    }
   }
 }
 
@@ -14,3 +18,5 @@ provider "proxmox" {
   api_token = var.proxmox_api_token
   insecure  = true
 }
+
+provider "talos" {}

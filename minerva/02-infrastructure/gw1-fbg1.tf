@@ -4,6 +4,7 @@
 locals {
   gw1_fbg1 = local.minerva.hosts["gw1-fbg1"]
   athena   = local.minerva.vlans.athena
+  fplnet   = jsondecode(file("${path.module}/../../inventory/fplnet.json")).inventory.fplnet
 }
 
 resource "proxmox_virtual_environment_vm" "gw1_fbg1" {
@@ -76,10 +77,13 @@ resource "proxmox_virtual_environment_vm" "gw1_fbg1" {
     dns {
       servers = [local.athena.gateway]
     }
-    # The bootstrap image takes the same YubiKeys as the installed system.
+    # The bootstrap image takes the same logins as the installed system: the YubiKeys and Vault's fplnet certificates.
     user_account {
       username = "debian"
-      keys     = [for l in split("\n", file("${path.module}/../../inventory/trust/admin-keys.pub")) : l if l != "" && !startswith(l, "#")]
+      keys = concat(
+        [for l in split("\n", file("${path.module}/../../inventory/trust/admin-keys.pub")) : l if l != "" && !startswith(l, "#")],
+        ["cert-authority,principals=\"${local.fplnet.sshPrincipal}\" ${trimspace(file("${path.module}/../../inventory/trust/vault_user_ca.pub"))}"],
+      )
     }
   }
 

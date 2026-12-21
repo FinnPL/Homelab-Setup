@@ -344,7 +344,7 @@ def sites() -> Svg:
             for h in knodes:
                 s.rect(x, ky + 40, cw, 50, f"chip-{role}", rx=7)
                 s.text(x + cw / 2, ky + 61, h, "mono b", "middle")
-                s.text(x + cw / 2, ky + 78, "Pi 4" if h.startswith("pi") else "NUC VM", "xs i2", "middle")
+                s.text(x + cw / 2, ky + 78, "Pi 4" if h.startswith("pi") else "VM" if role == "minerva" else "NUC VM", "xs i2", "middle")
                 x += cw + gap
         else:
             s.text(bx + bw / 2, ky + 64, "Talos VMs on Proxmox", "s i2", "middle")

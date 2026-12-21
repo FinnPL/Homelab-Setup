@@ -42,3 +42,18 @@ variable "gw1_fbg1_config" {
     disk_size = 16
   }
 }
+
+variable "talos_nodes" {
+  description = "Talos VMs by inventory host (addresses come from inventory/minerva.json)"
+  type = map(object({
+    role      = string
+    vmid      = number
+    cores     = number
+    memory    = number
+    disk_size = number
+  }))
+  default = {
+    cp1 = { role = "controlplane", vmid = 460, cores = 4, memory = 5120, disk_size = 32 }
+    w1  = { role = "worker", vmid = 461, cores = 6, memory = 10240, disk_size = 120 }
+  }
+}
