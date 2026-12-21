@@ -1,3 +1,4 @@
+{{- $site := index .Values.inventory .Values.site }}
 apiVersion: tailscale.com/v1alpha1
 kind: Connector
 metadata:
@@ -7,10 +8,12 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   tags:
-    - tag:vieta-k8s
-  hostname: connector-aah1
+    - {{ .Values.connector.tag }}
+  hostname: {{ .Values.connector.hostname }}
   exitNode: true
   subnetRouter:
     advertiseRoutes:
-      - {{ .Values.inventory.vieta.vlans.athena.network }}
-      - {{ .Values.inventory.vieta.vlans.services.loadBalancers }}
+      {{- if .Values.connector.athena }}
+      - {{ $site.vlans.athena.network }}
+      {{- end }}
+      - {{ $site.vlans.services.loadBalancers }}

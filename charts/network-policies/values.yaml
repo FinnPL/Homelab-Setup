@@ -1,3 +1,6 @@
+site: vieta
+tailscaleAthena: true
+
 # Namespaces the site runs, each with a template of the same name. cluster.yaml and kube-system.yaml always apply.
 namespaces:
   - argocd
