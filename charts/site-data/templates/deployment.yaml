@@ -35,7 +35,7 @@ spec:
             - name: PROMETHEUS_URL
               value: {{ .Values.prometheusUrl | quote }}
             - name: SITE
-              value: {{ .Values.site | quote }}
+              value: {{ required "site: set it in values-<site>.yaml" .Values.site | quote }}
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: STALE_AFTER

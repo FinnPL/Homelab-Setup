@@ -1,13 +1,4 @@
-site: vieta
-secretPath: apps/tailscale
-connector:
-  hostname: connector-aah1
-  tag: tag:vieta-k8s
-  athena: true
-
+# Shared by every site; values-<site>.yaml sets the site, its Vault path, the Connector and the operator's name and tag.
 tailscale-operator:
   operatorConfig:
-    hostname: operator-aah1
     logging: info
-    defaultTags:
-      - "tag:vieta-k8s"

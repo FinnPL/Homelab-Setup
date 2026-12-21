@@ -1,5 +1,4 @@
-site: vieta
-
+# Shared by every site; values-<site>.yaml sets the site.
 prometheusUrl: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
 gatusUrl: http://gatus.gatus.svc
 

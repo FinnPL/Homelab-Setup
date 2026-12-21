@@ -1,0 +1,12 @@
+site: vieta
+secretPath: apps/tailscale
+connector:
+  hostname: connector-aah1
+  tag: tag:vieta-k8s
+  athena: true
+
+tailscale-operator:
+  operatorConfig:
+    hostname: operator-aah1
+    defaultTags:
+      - "tag:vieta-k8s"

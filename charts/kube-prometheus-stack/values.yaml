@@ -1,10 +1,4 @@
-site: vieta
-alertmanagerSecretPath: apps/alertmanager
-hubble: true
-
-crossplane:
-  poolerMode: shared
-  dedicatedPoolerPoolMode: transaction
+# Shared by every site; values-<site>.yaml sets the site and turns on what runs there.
 
 kube-prometheus-stack:
   defaultRules:
@@ -252,310 +246,30 @@ kube-prometheus-stack:
                 {{- end }}
                 [Prometheus Graph]({{ (index .Alerts 0).GeneratorURL }}){{ with .CommonAnnotations.runbook_url }} | [Runbook]({{ . }}){{ end }}
 
+  # Vieta's Grafana shows both sites (values-vieta.yaml)
   grafana:
-    additionalDataSources:
-      - name: Loki
-        type: loki
-        url: http://loki.monitoring.svc.cluster.local:3100
-        access: proxy
-        isDefault: false
-    persistence:
-      enabled: false
-    resources:
-      requests:
-        cpu: 50m
-        memory: 256Mi
-      limits:
-        memory: 768Mi
-    readinessProbe:
-      httpGet:
-        path: /api/health
-        port: grafana
-      timeoutSeconds: 10
-      periodSeconds: 10
-      failureThreshold: 3
-    startupProbe:
-      httpGet:
-        path: /api/health
-        port: grafana
-      timeoutSeconds: 10
-      periodSeconds: 10
-      failureThreshold: 60
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 472
-      runAsGroup: 472
-      fsGroup: 472
-      seccompProfile:
-        type: RuntimeDefault
-    containerSecurityContext:
-      readOnlyRootFilesystem: true
-      allowPrivilegeEscalation: false
-      runAsNonRoot: true
-      capabilities:
-        drop: ["ALL"]
-      seccompProfile:
-        type: RuntimeDefault
-    # The kiwigrid k8s-sidecar containers (sc-dashboard, sc-datasources)
-    # log "Loading incluster config..." at INFO every poll cycle; the
-    # only useful output from them is connection failures, which still
-    # surface at WARN+. Silences ~0.07 lines/sec per pod.
-    sidecar:
-      resources:
-        requests:
-          cpu: 10m
-          memory: 96Mi
-        limits:
-          memory: 256Mi
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
-        runAsNonRoot: true
-        capabilities:
-          drop: ["ALL"]
-        seccompProfile:
-          type: RuntimeDefault
-      dashboards:
-        logLevel: WARN
-      datasources:
-        logLevel: WARN
-    envValueFrom:
-      DB_HOST:
-        secretKeyRef:
-          name: grafana-db-credentials
-          key: endpoint
-      DB_PORT:
-        secretKeyRef:
-          name: grafana-db-credentials
-          key: port
-      DB_USER:
-        secretKeyRef:
-          name: grafana-db-credentials
-          key: username
-      DB_PASSWORD:
-        secretKeyRef:
-          name: grafana-db-credentials
-          key: password
-      GRAFANA_OIDC_SECRET:
-        secretKeyRef:
-          name: grafana-secrets
-          key: client-secret
-
-    grafana.ini:
-      server:
-        domain: grafana.lippok.dev
-        root_url: https://grafana.lippok.dev/
-        router_logging: false
-      dashboards:
-        default_home_dashboard_path: /tmp/dashboards/homelab-overview.json
-      database:
-        type: postgres
-        host: $__env{DB_HOST}:$__env{DB_PORT}
-        name: grafana-db
-        user: $__env{DB_USER}
-        password: $__env{DB_PASSWORD}
-        ssl_mode: require
-      auth.generic_oauth:
-        enabled: true
-        name: Authentik
-        # Straight to authentik, like Argo CD; /login?disableAutoLogin=true still shows the local login
-        auto_login: true
-        allow_sign_up: true
-        client_id: grafana
-        client_secret: $__env{GRAFANA_OIDC_SECRET}
-        scopes: openid email profile groups
-        auth_url: https://auth.lippok.dev/application/o/authorize/
-        token_url: https://auth.lippok.dev/application/o/token/
-        api_url: https://auth.lippok.dev/application/o/userinfo/
-        role_attribute_path: contains(groups, 'authentik Admins') && 'GrafanaAdmin' || 'Viewer'
-      log:
-        mode: console
-        level: warn
-        filters: tsdb.loki:warn
+    enabled: false
 
 # Static scrape jobs; templates/additional-scrape-configs.yaml renders them with secret ones.
-additionalScrapeJobs:
-  - job_name: dorm-switches-t16
-    scrape_interval: 120s
-    scrape_timeout: 110s
-    metrics_path: /snmp
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s16-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    params:
-      module: [tplink_t1600g]
-      auth: [public_v2]
-    relabel_configs:
-      - source_labels: [__address__]
-        target_label: __param_target
-      - source_labels: [__param_target]
-        target_label: instance
-      - target_label: __address__
-        replacement: 137.226.216.254:9116
-      - target_label: job
-        replacement: network_switches
-    static_configs:
-      - targets: ['192.168.42.160']
-        labels: {site: T16, switch_name: T16S0}
-      - targets: ['192.168.42.161']
-        labels: {site: T16, switch_name: T16S1}
-      - targets: ['192.168.42.162']
-        labels: {site: T16, switch_name: T16S2}
-      - targets: ['192.168.42.163']
-        labels: {site: T16, switch_name: T16S3}
-      - targets: ['192.168.42.164']
-        labels: {site: T16, switch_name: T16S4}
-      - targets: ['192.168.42.165']
-        labels: {site: T16, switch_name: T16S5}
-      - targets: ['192.168.42.166']
-        labels: {site: T16, switch_name: T16S6}
-  - job_name: dorm-switches-r6
-    scrape_interval: 120s
-    scrape_timeout: 110s
-    metrics_path: /snmp
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s6-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    params:
-      module: [tplink_t1600g]
-      auth: [public_v2]
-    relabel_configs:
-      - source_labels: [__address__]
-        target_label: __param_target
-      - source_labels: [__param_target]
-        target_label: instance
-      - target_label: __address__
-        replacement: 137.226.214.254:9116
-      - target_label: job
-        replacement: network_switches
-    static_configs:
-      - targets: ['192.168.42.230']
-        labels: {site: R6, switch_name: R6S0}
-      - targets: ['192.168.42.231']
-        labels: {site: R6, switch_name: R6S1}
-      - targets: ['192.168.42.232']
-        labels: {site: R6, switch_name: R6S2}
-      - targets: ['192.168.42.233']
-        labels: {site: R6, switch_name: R6S3}
-      - targets: ['192.168.42.234']
-        labels: {site: R6, switch_name: R6S4}
-  - job_name: dorm-node-t16
-    scrape_interval: 30s
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s16-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    static_configs:
-      - targets: ['137.226.216.254:9100']
-        labels: {site: T16, server_name: 'Server 16'}
-    relabel_configs:
-      - target_label: job
-        replacement: node_exporter
-  - job_name: dorm-node-r6
-    scrape_interval: 30s
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s6-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    static_configs:
-      - targets: ['137.226.214.254:9100']
-        labels: {site: R6, server_name: 'Server 6'}
-    relabel_configs:
-      - target_label: job
-        replacement: node_exporter
-  - job_name: dorm-smokeping-t16
-    scrape_interval: 15s
-    metric_relabel_configs:
-      - source_labels: [host]
-        regex: '137\.226\.(?:215|217|218)\.0*(\d+)'
-        target_label: room
-        replacement: '$1'
-      - source_labels: [host]
-        regex: '137\.226\.216\.(149)'
-        target_label: room
-        replacement: '$1'
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s16-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    static_configs:
-      - targets: ['137.226.216.254:9374']
-        labels: {site: T16}
-    relabel_configs:
-      - target_label: job
-        replacement: smokeping
-  - job_name: dorm-smokeping-r6
-    scrape_interval: 15s
-    metric_relabel_configs:
-      - source_labels: [host]
-        regex: '137\.226\.(?:215|217|218)\.0*(\d+)'
-        target_label: room
-        replacement: '$1'
-      - source_labels: [host]
-        regex: '137\.226\.216\.(149)'
-        target_label: room
-        replacement: '$1'
-    scheme: https
-    tls_config:
-      ca_file: /etc/prometheus/configmaps/dorm-exporter-certs/s6-cert.pem
-    basic_auth:
-      username: prometheus
-      password_file: /etc/prometheus/secrets/dorm-exporter-auth/password
-    static_configs:
-      - targets: ['137.226.214.254:9374']
-        labels: {site: R6}
-    relabel_configs:
-      - target_label: job
-        replacement: smokeping
+additionalScrapeJobs: []
 
 bgpTools:
-  enabled: true
-  remoteKey: apps/bgp-tools
-  # Servperso AS34872, Route64 AS212895, Paradox AS52025, Vultr AS20473.
-  expectedUpstreams: 4
+  enabled: false
 
-# FPLNET routers running Routinator (fplnet.rpki.validator), metrics on exporterPorts.routinator
-fplnetRpkiValidators:
-  - er1-dus1
-  - er1-ams1
-
-# smokeping targets that are not backbone peers
-fplnetProbeNames:
-  "2a11:6c7:f00:2b4::1": route64-fra4
-  "2a0c:b640:11::ffff": servperso
-  "2a0c:b641:701::a5:20:2409:1": locix-rs1
-  "2a0c:b641:701::a5:20:2409:2": locix-rs2
-  "2602:fa7e:17::125": paradox-rc1
-  "2602:fa7e:17::126": paradox-rc2
-  "2606:4700:4700::1111": cloudflare
+fplnetRpkiValidators: []
+fplnetProbeNames: {}
 
 dormMonitoring:
-  enabled: true
-  secret:
-    name: dorm-exporter-auth
-    remoteKey: apps/dorm-monitoring
+  enabled: false
 
 proxmoxExporter:
-  enabled: true
+  enabled: false
   image:
     repository: prompve/prometheus-pve-exporter
     tag: 3.12.0
     pullPolicy: IfNotPresent
 
-  # Proxmox VE host to scrape via /pve?target=<host>
-  target: nuc.athena
+  # Proxmox VE host to scrape via /pve?target=<host>: values-<site>.yaml
   verifySsl: false
 
   service:
@@ -579,10 +293,9 @@ proxmoxExporter:
 
   secret:
     name: proxmox-exporter-secrets
-    remoteKey: apps/proxmox-exporter
 
 unifiExporter:
-  enabled: true
+  enabled: false
   image:
     repository: ghcr.io/unpoller/unpoller
     tag: v5.12.0
@@ -593,15 +306,7 @@ unifiExporter:
   defaults:
     saveSites: true
 
-  controllers:
-    - role: vieta
-      url: 'https://{{ .Values.inventory.vieta.unifiController }}'
-      sites:
-        - all
-    - role: minerva
-      url: 'https://{{ .Values.inventory.minerva.unifiController }}'
-      sites:
-        - all
+  # controllers: values-<site>.yaml
 
   service:
     port: 9130
@@ -622,4 +327,6 @@ unifiExporter:
 
   secret:
     name: unifi-exporter-secrets
-    remoteKey: apps/unifi-exporter
+
+# The Hubble relay is expected where Hubble runs
+hubble: false
