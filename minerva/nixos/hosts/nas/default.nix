@@ -33,7 +33,14 @@ in {
   systemd.network.networks."10-lan" = {
     matchConfig.Type = "ether";
     address = ["${site.hosts.nas.ipv4}/${builtins.elemAt (builtins.split "/" site.vlans.athena.network) 2}"];
-    routes = [{Gateway = site.vlans.athena.gateway;}];
+    routes = [
+      {Gateway = site.vlans.athena.gateway;}
+      # Apollo, over the site link (fplnet/nixos/modules/site-link.nix)
+      {
+        Destination = "${inventory.vieta.hosts.apollo.ipv4}/32";
+        Gateway = site.hosts.gw1-fbg1.ipv4;
+      }
+    ];
     dns = [site.vlans.athena.gateway];
     networkConfig.IPv6AcceptRA = false;
   };
