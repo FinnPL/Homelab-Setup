@@ -6,5 +6,6 @@ namespaces:
   - dns
   - external-secrets
   - kyverno
+  - local-path-storage
   - tailscale
   - tetragon

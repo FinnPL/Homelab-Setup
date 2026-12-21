@@ -51,9 +51,11 @@ variable "talos_nodes" {
     cores     = number
     memory    = number
     disk_size = number
+    # Disk for the local-path user volume
+    data_disk_size = optional(number)
   }))
   default = {
     cp1 = { role = "controlplane", vmid = 460, cores = 4, memory = 5120, disk_size = 32 }
-    w1  = { role = "worker", vmid = 461, cores = 6, memory = 10240, disk_size = 120 }
+    w1  = { role = "worker", vmid = 461, cores = 6, memory = 10240, disk_size = 120, data_disk_size = 40 }
   }
 }

@@ -52,8 +52,37 @@ locals {
       kind       = "KubeProxyConfig"
       enabled    = false
     }),
+    # Metrics for Prometheus, as at Vieta.
     yamlencode({
-      cluster = { etcd = { advertisedSubnets = [local.athena.network] } }
+      apiVersion = "v1alpha1"
+      kind       = "KubeControllerManagerConfig"
+      extraArgs  = { "bind-address" = "0.0.0.0", "secure-port" = "10257" }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeSchedulerConfig"
+      extraArgs  = { "bind-address" = "0.0.0.0", "secure-port" = "10259" }
+    }),
+    yamlencode({
+      cluster = {
+        etcd = {
+          advertisedSubnets = [local.athena.network]
+          extraArgs         = { "listen-metrics-urls" = "http://0.0.0.0:2381" }
+        }
+      }
+    }),
+  ]
+
+  talos_worker_patches = [
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UserVolumeConfig"
+      name       = "local-path-provisioner"
+      provisioning = {
+        diskSelector = { match = "disk.dev_path == \"/dev/sdb\"" }
+        minSize      = "1GiB"
+        grow         = true
+      }
     }),
   ]
 
