@@ -33,7 +33,7 @@ in {
       interfaces.${host.uplink.interface}.allowedTCPPorts = [22];
       filterForward = true;
       extraForwardRules = ''
-        iifname "services" oifname "wg-er1-*" ip6 saddr ${services.ipv6Network} accept
+        iifname "services" oifname "wg-er1-*" ip6 saddr { ${services.ipv6Network}, ${minerva.cluster.podNetwork} } accept
         iifname "${host.uplink.interface}" oifname "services" ip saddr ${minerva.network} ip daddr ${services.loadBalancers} accept
       '';
     };
