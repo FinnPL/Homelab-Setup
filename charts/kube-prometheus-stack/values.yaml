@@ -1,4 +1,6 @@
 site: vieta
+alertmanagerSecretPath: apps/alertmanager
+hubble: true
 
 crossplane:
   poolerMode: shared
@@ -92,7 +94,6 @@ kube-prometheus-stack:
 
   prometheus:
     prometheusSpec:
-      externalUrl: https://prometheus.lippok.dev
       securityContext:
         runAsUser: 1000
         runAsGroup: 2000
@@ -125,13 +126,6 @@ kube-prometheus-stack:
         limits:
           memory: 2Gi
           cpu: 1000m
-      nodeSelector:
-        dedicated: database
-      tolerations:
-        - key: "dedicated"
-          operator: "Equal"
-          value: "database"
-          effect: "NoSchedule"
       storageSpec:
         volumeClaimTemplate:
           spec:
@@ -141,12 +135,6 @@ kube-prometheus-stack:
               requests:
                 storage: 20Gi
 
-
-      # dorm network exporters
-      secrets:
-        - dorm-exporter-auth
-      configMaps:
-        - dorm-exporter-certs
       # Rendered with the bgp.tools job by templates/additional-scrape-configs.yaml.
       additionalScrapeConfigsSecret:
         enabled: true
@@ -186,13 +174,6 @@ kube-prometheus-stack:
         limits:
           memory: 100Mi
           cpu: 100m
-      nodeSelector:
-        dedicated: database
-      tolerations:
-        - key: "dedicated"
-          operator: "Equal"
-          value: "database"
-          effect: "NoSchedule"
       storage:
         volumeClaimTemplate:
           spec:
@@ -201,8 +182,6 @@ kube-prometheus-stack:
             resources:
               requests:
                 storage: 2Gi
-
-      externalUrl: https://alerts.lippok.dev
 
       secrets:
         - alertmanager-discord
@@ -256,7 +235,7 @@ kube-prometheus-stack:
               username: 'Alerts'
               icon_url: 'https://lippok.dev/brand/alerts-avatar.png'
               color: '{{ if eq .Status "firing" }}#a3352b{{ else }}#2c6e4a{{ end }}'
-              title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+              title: '{{ with .CommonLabels.site }}{{ . }}: {{ end }}[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
               title_link: 'https://alerts.lippok.dev/#/alerts?receiver={{ .Receiver }}'
               # Discord rejects a description over 4096 characters, and a failed
               # group is retried every group_interval: one line per alert, at most 8,

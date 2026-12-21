@@ -1,0 +1,27 @@
+# Vieta's deltas from values.yaml: the database node, the public URLs and the dorm exporters' credentials.
+kube-prometheus-stack:
+  prometheus:
+    prometheusSpec:
+      externalUrl: https://prometheus.lippok.dev
+      nodeSelector:
+        dedicated: database
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "database"
+          effect: "NoSchedule"
+      # dorm network exporters
+      secrets:
+        - dorm-exporter-auth
+      configMaps:
+        - dorm-exporter-certs
+  alertmanager:
+    alertmanagerSpec:
+      externalUrl: https://alerts.lippok.dev
+      nodeSelector:
+        dedicated: database
+      tolerations:
+        - key: "dedicated"
+          operator: "Equal"
+          value: "database"
+          effect: "NoSchedule"

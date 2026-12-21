@@ -1,4 +1,4 @@
-# Vieta's Cilium without its metrics, Hubble and Gateway API, which come with the services that need them.
+# Vieta's Cilium without Hubble and Gateway API, which come with the services that need them.
 resource "helm_release" "cilium" {
   name       = "cilium"
   repository = "https://helm.cilium.io/"
@@ -14,7 +14,19 @@ resource "helm_release" "cilium" {
       k8sServicePort       = 7445
 
       rollOutCiliumPods = true
-      operator          = { rollOutPods = true }
+
+      # Agent and operator metrics for Prometheus
+      prometheus = {
+        enabled        = true
+        serviceMonitor = { enabled = true, interval = "30s", labels = { release = "kube-prometheus-stack" } }
+      }
+      operator = {
+        rollOutPods = true
+        prometheus = {
+          enabled        = true
+          serviceMonitor = { enabled = true, interval = "30s", labels = { release = "kube-prometheus-stack" } }
+        }
+      }
 
       ipam                 = { mode = "kubernetes" }
       ipv6                 = { enabled = true }

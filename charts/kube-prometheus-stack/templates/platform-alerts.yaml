@@ -73,6 +73,7 @@ spec:
           labels:
             severity: critical
 
+    {{- if eq .Values.site "vieta" }}
     - name: platform.postgres
       rules:
         - alert: PostgresDown
@@ -114,6 +115,7 @@ spec:
           for: 5m
           labels:
             severity: warning
+    {{- end }}
 
     - name: platform.cluster
       rules:

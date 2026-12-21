@@ -1,3 +1,4 @@
+{{- if eq .Values.site "vieta" }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -53,3 +54,4 @@ spec:
           for: 10m
           labels:
             severity: warning
+{{- end }}

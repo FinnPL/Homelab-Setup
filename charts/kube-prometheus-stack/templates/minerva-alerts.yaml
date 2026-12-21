@@ -1,4 +1,4 @@
-{{- if .Values.inventory.minerva }}
+{{- if eq .Values.site "minerva" }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
