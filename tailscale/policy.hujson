@@ -69,6 +69,18 @@
       "ip":  ["tcp:8006"],
     },
 
+    // minerva-deploy.yaml sets up Minerva's cluster
+    {
+      "src": ["tag:ci"],
+      "dst": ["${minerva.hosts.cp1.ipv4}", "${minerva.hosts.w1.ipv4}"],
+      "ip":  ["tcp:50000"],
+    },
+    {
+      "src": ["tag:ci"],
+      "dst": ["${minerva.hosts.cp1.ipv4}"],
+      "ip":  ["tcp:6443"],
+    },
+
     // fplnet-deploy.yaml deploys Minerva's gateway over SSH.
     {
       "src": ["tag:ci"],
@@ -90,7 +102,7 @@
   "tests": [
     {
       "src":    "tag:ci",
-      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006", "${minerva.hosts["gw1-fbg1"].ipv4}:22"],
+      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006", "${minerva.hosts["gw1-fbg1"].ipv4}:22", "${minerva.hosts.cp1.ipv4}:50000", "${minerva.hosts.w1.ipv4}:50000", "${minerva.hosts.cp1.ipv4}:6443"],
       "deny":   ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.nas.ipv4}:22", "${minerva.hosts.nas.ipv4}:9100"],
     },
 %{ for tag in ["tag:minerva-oob", "tag:minerva-k8s", "tag:cloud-edge"] ~}
