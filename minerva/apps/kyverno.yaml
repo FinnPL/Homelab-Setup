@@ -1,0 +1,4 @@
+namespace: kyverno
+syncOptions:
+  - ServerSideApply=true
+  - SkipDryRunOnMissingResource=true

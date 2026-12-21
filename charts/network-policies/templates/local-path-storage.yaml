@@ -1,3 +1,4 @@
+{{- if has "local-path-storage" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "local-path-storage" }}
 ---
 apiVersion: cilium.io/v2
@@ -9,3 +10,4 @@ spec:
   endpointSelector: {}
   ingress:
     - {}
+{{- end }}

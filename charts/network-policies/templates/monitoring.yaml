@@ -2,6 +2,7 @@
 - matchLabels:
     app.kubernetes.io/name: {{ . }}
 {{- end }}
+{{- if has "monitoring" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "monitoring" }}
 ---
 apiVersion: cilium.io/v2
@@ -318,3 +319,4 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+{{- end }}

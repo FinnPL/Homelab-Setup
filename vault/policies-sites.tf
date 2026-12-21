@@ -42,6 +42,8 @@ resource "vault_policy" "tailscale" {
   policy = <<-EOT
     path "kv/data/apps/tailscale" { capabilities = ["create", "read", "update"] }
     path "kv/metadata/apps/tailscale" { capabilities = ["read"] }
+    path "kv/data/minerva/apps/tailscale" { capabilities = ["create", "read", "update"] }
+    path "kv/metadata/minerva/apps/tailscale" { capabilities = ["read"] }
   EOT
 }
 
@@ -51,6 +53,8 @@ resource "vault_policy" "tailscale_plan" {
   policy = <<-EOT
     path "kv/data/apps/tailscale" { capabilities = ["read"] }
     path "kv/metadata/apps/tailscale" { capabilities = ["read"] }
+    path "kv/data/minerva/apps/tailscale" { capabilities = ["read"] }
+    path "kv/metadata/minerva/apps/tailscale" { capabilities = ["read"] }
   EOT
 }
 

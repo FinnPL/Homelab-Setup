@@ -1,3 +1,4 @@
+{{- if has "tailscale" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "tailscale" }}
 ---
 apiVersion: cilium.io/v2
@@ -68,3 +69,4 @@ spec:
               protocol: ANY
             - port: "443"
               protocol: TCP
+{{- end }}

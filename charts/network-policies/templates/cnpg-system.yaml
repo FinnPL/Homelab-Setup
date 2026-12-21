@@ -1,3 +1,4 @@
+{{- if has "cnpg-system" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "cnpg-system" }}
 ---
 apiVersion: cilium.io/v2
@@ -96,3 +97,4 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
+{{- end }}

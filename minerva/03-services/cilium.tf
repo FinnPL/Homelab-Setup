@@ -13,6 +13,9 @@ resource "helm_release" "cilium" {
       k8sServiceHost       = "127.0.0.1"
       k8sServicePort       = 7445
 
+      rollOutCiliumPods = true
+      operator          = { rollOutPods = true }
+
       ipam                 = { mode = "kubernetes" }
       ipv6                 = { enabled = true }
       enableIPv6Masquerade = false

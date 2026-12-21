@@ -1,3 +1,22 @@
+# Namespaces the site runs, each with a template of the same name. cluster.yaml and kube-system.yaml always apply.
+namespaces:
+  - argocd
+  - authentik
+  - cert-manager
+  - cnpg-system
+  - crossplane-system
+  - dns
+  - external-secrets
+  - gateway
+  - gatus
+  - it-tools
+  - kyverno
+  - local-path-storage
+  - monitoring
+  - site-data
+  - tailscale
+  - tetragon
+
 # Route backends. Envoy checks a calling pod's egress against the backend behind the route, not the Gateway IP.
 gatewayBackends:
   authentik:
