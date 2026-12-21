@@ -1,3 +1,4 @@
+{{- if has "kyverno" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "kyverno" }}
 ---
 apiVersion: cilium.io/v2
@@ -27,3 +28,4 @@ spec:
           - cleanup-controller
   ingress:
     {{- include "np.fromApiserver" (list 9443) | nindent 4 }}
+{{- end }}

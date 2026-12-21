@@ -1,3 +1,4 @@
+{{- if has "it-tools" .Values.namespaces }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -11,3 +12,4 @@ spec:
     {{- include "np.fromGateway" (list 8080) | nindent 4 }}
   egress:
     - {}
+{{- end }}

@@ -1,3 +1,4 @@
+{{- if has "tetragon" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "tetragon" }}
 ---
 apiVersion: cilium.io/v2
@@ -11,3 +12,4 @@ spec:
       app.kubernetes.io/name: tetragon-operator
   ingress:
     {{- include "np.fromPrometheus" (list 2113) | nindent 4 }}
+{{- end }}

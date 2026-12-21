@@ -1,3 +1,4 @@
+{{- if has "authentik" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "authentik" }}
 ---
 apiVersion: cilium.io/v2
@@ -56,3 +57,4 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+{{- end }}

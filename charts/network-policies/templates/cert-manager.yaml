@@ -1,3 +1,4 @@
+{{- if has "cert-manager" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "cert-manager" }}
 ---
 apiVersion: cilium.io/v2
@@ -55,3 +56,4 @@ spec:
       app.kubernetes.io/name: cainjector
   ingress:
     {{- include "np.fromPrometheus" (list 9402) | nindent 4 }}
+{{- end }}

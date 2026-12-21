@@ -3,6 +3,7 @@
 - matchLabels:
     app.kubernetes.io/name: {{ . }}
 {{- end }}
+{{- if has "argocd" .Values.namespaces }}
 {{ include "np.namespaceApiserver" $argocd }}
 ---
 apiVersion: cilium.io/v2
@@ -29,8 +30,10 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+    {{- if has "gateway" .Values.namespaces }}
     # OIDC token exchange with authentik
     {{- include "np.toGateway" (dict "root" $ "via" (list "authentik")) | nindent 4 }}
+    {{- end }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -165,3 +168,4 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+{{- end }}

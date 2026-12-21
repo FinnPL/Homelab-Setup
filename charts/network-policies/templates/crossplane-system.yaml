@@ -1,3 +1,4 @@
+{{- if has "crossplane-system" .Values.namespaces }}
 {{ include "np.namespaceApiserver" "crossplane-system" }}
 ---
 apiVersion: cilium.io/v2
@@ -87,3 +88,4 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
+{{- end }}

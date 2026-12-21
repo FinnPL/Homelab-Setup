@@ -1,3 +1,4 @@
+{{- if has "site-data" .Values.namespaces }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -32,3 +33,4 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
+{{- end }}
