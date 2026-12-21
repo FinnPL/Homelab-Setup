@@ -8,9 +8,9 @@
   inherit (inventory.fplnet.prefixes) aggregate siteAnycast;
 
   sitePrefixes = {
-    # Vieta and the site anycast it serves
+    # Each site and the site anycast both serve
     wg-gw1-aah1 = [inventory.vieta.prefix siteAnycast];
-    wg-gw1-fbg1 = [inventory.minerva.prefix];
+    wg-gw1-fbg1 = [inventory.minerva.prefix siteAnycast];
   };
 
   networks = lib.attrValues config.systemd.network.networks;

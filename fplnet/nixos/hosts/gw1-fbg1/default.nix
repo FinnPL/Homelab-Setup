@@ -8,6 +8,10 @@
   host = fplnet.routers.gw1-fbg1;
   inherit (minerva.vlans) athena services;
   servicesTable = 1100;
+  # The site anycast services; only those the cluster announces arrive here (the DoH relay).
+  anycast = lib.filterAttrs (_: s: lib.hasPrefix (lib.removeSuffix "::/48" fplnet.prefixes.siteAnycast + ":") s.address) fplnet.siteServices;
+  anycastTcp = lib.concatLists (lib.mapAttrsToList (_: s: map (port: "${s.address} . ${toString port}") (s.tcp or [])) anycast);
+  proxyPorts = lib.mapAttrsToList (_: s: "${s.address} . ${toString s.proxyPort}") (lib.filterAttrs (_: s: s ? proxyPort) anycast);
 in {
   imports = [
     ./disk-config.nix
@@ -27,15 +31,22 @@ in {
   networking = {
     hostName = "gw1-fbg1";
 
-    # SSH from Athena only. The LAN reaches the LoadBalancer IPs, the internet only gets replies.
+    # SSH from Athena only. The LAN reaches the LoadBalancer IPs, the internet the site anycast services.
     firewall = {
       allowedTCPPorts = lib.mkForce [];
       interfaces.${host.uplink.interface}.allowedTCPPorts = [22];
       filterForward = true;
-      extraForwardRules = ''
-        iifname "services" oifname "wg-er1-*" ip6 saddr { ${services.ipv6Network}, ${minerva.cluster.podNetwork} } accept
-        iifname "${host.uplink.interface}" oifname "services" ip saddr ${minerva.network} ip daddr ${services.loadBalancers} accept
-      '';
+      extraForwardRules =
+        ''
+          iifname "services" oifname "wg-er1-*" ip6 saddr { ${services.ipv6Network}, ${minerva.cluster.podNetwork} } accept
+          iifname "${host.uplink.interface}" oifname "services" ip saddr ${minerva.network} ip daddr ${services.loadBalancers} accept
+        ''
+        + lib.optionalString (anycastTcp != []) ''
+          iifname "wg-er1-*" oifname "services" ip6 daddr . tcp dport { ${lib.concatStringsSep ", " anycastTcp} } accept
+        ''
+        + lib.optionalString (proxyPorts != []) ''
+          iifname "wg-er1-*" oifname "services" ip6 saddr ${fplnet.prefixes.edges} ip6 daddr . tcp dport { ${lib.concatStringsSep ", " proxyPorts} } accept
+        '';
     };
 
     nftables.tables.mss-clamp = {
