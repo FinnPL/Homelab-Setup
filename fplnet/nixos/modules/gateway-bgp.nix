@@ -73,10 +73,18 @@ in {
 
         # Edge loopbacks, the default route and the cluster's routes reach the kernel.
         # The cluster's routes stay here: the edges only get the /48.
+        # Over the edges the router sends from its loopback, which stays valid when another edge takes over (site-link.nix).
+        filter to_kernel {
+          if proto ~ "k8s_*" then accept;
+          if !(proto ~ "ibgp_*") then reject;
+          krt_prefsrc = ${host.loopback};
+          accept;
+        }
+
         protocol kernel {
           ipv6 {
             import none;
-            export where proto = "ibgp_dus1" || proto = "ibgp_ams1" || proto = "ibgp_fra1" || proto ~ "k8s_*";
+            export filter to_kernel;
           };
         }
 

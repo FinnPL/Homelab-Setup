@@ -16,6 +16,7 @@ in {
     ../../modules/gateway-backbone.nix
     ../../modules/gateway-bgp.nix
     ../../modules/rosenpass.nix
+    ../../modules/site-link.nix
   ];
 
   fplnet.site = "minerva";
