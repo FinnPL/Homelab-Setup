@@ -2,19 +2,26 @@
   "inventory": {
     "minerva": {
       "prefix": "2a0c:b641:f95::/48",
-      "network": "10.0.1.0/24",
+      "network": "10.0.0.0/16",
       "unifiController": "10.0.0.1",
       "fritzbox": "192.168.178.1",
+      "vlans": {
+        "athena": { "vlan": 2, "network": "10.0.1.0/24", "gateway": "10.0.1.1" },
+        "services": {
+          "bridge": "vmbr1",
+          "network": "10.0.3.0/24",
+          "gateway": "10.0.3.1",
+          "ipv6Network": "2a0c:b641:f95:30::/64",
+          "loadBalancers": "10.0.3.200/29"
+        }
+      },
       "hosts": {
-        "zeus": { "ipv4": "10.0.1.63", "dns": "zeus.athena" }
-      },
-      "lan": {
-        "network": "10.10.1.0/24",
-        "gateway": "10.10.1.1",
-        "dns": "10.10.1.1"
-      },
-      "pve": "10.10.1.10",
-      "nas": "10.10.1.11/24"
+        "pve": { "ipv4": "10.0.1.10", "mac": "e0:d5:5e:df:c5:f8", "dns": "pve.athena" },
+        "nas": { "ipv4": "10.0.1.11", "dns": "nas.athena" },
+        "kvm": { "ipv4": "10.0.1.45", "dns": "kvm.athena" },
+        "zeus": { "ipv4": "10.0.1.63", "dns": "zeus.athena" },
+        "oob1-fbg1": { "ipv4": "10.0.1.75", "mac": "b8:27:eb:a1:bc:84", "dns": "oob1-fbg1.athena" }
+      }
     }
   }
 }

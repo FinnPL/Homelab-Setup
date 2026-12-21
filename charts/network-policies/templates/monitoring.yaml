@@ -89,7 +89,7 @@ spec:
               protocol: TCP
     # Minerva NAS exporters
     - toCIDR:
-        - {{ regexReplaceAll "/.*" .Values.inventory.minerva.nas "" }}/32
+        - {{ .Values.inventory.minerva.hosts.nas.ipv4 }}/32
       toPorts:
         - ports:
             - port: "9100"

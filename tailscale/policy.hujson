@@ -8,9 +8,6 @@
     "tag:cloud-edge":  ["tag:tf-bootstrap"],
     "tag:ci":          ["tag:tf-bootstrap"],
 
-    // pi3 in Freiburg: remove after the move, with minerva-deploy.yaml and its identity.
-    "tag:minerva":    ["tag:tf-bootstrap"],
-
     "tag:vieta-oob":   ["autogroup:admin", "tag:tf-bootstrap"],
     "tag:minerva-oob": ["autogroup:admin", "tag:tf-bootstrap"],
   },
@@ -26,8 +23,11 @@
       // OCI public subnet, advertised by the edge node.
       "10.80.1.0/24": ["tag:cloud-edge"],
 
-      // Minerva LAN: the in-cluster Connector, and the out-of-band Pi behind it.
-      "${minerva.network}": ["tag:minerva-k8s", "tag:minerva-oob", "tag:minerva"],
+      // Minerva's Athena: the out-of-band Pi.
+      "${minerva.vlans.athena.network}": ["tag:minerva-oob"],
+
+      // Minerva's LoadBalancer VIPs, through the Connector only.
+      "${minerva.vlans.services.loadBalancers}": ["tag:minerva-k8s"],
     },
 
     "exitNode": [
@@ -36,7 +36,6 @@
       "tag:minerva-k8s",
       "tag:minerva-oob",
       "tag:cloud-edge",
-      "tag:minerva",
     ],
   },
 
@@ -62,6 +61,13 @@
       "dst": ["${vieta.vlans.athena.network}"],
       "ip":  ["*"],
     },
+
+    // CI reaches Minerva's Proxmox API only.
+    {
+      "src": ["tag:ci"],
+      "dst": ["${minerva.hosts.pve.ipv4}"],
+      "ip":  ["tcp:8006"],
+    },
   ],
 
   "ssh": [
@@ -73,23 +79,23 @@
     },
   ],
 
-  // Asserted on every plan: CI keeps its way into Vieta, and no machine reaches the
-  // management of a site it does not belong to.
+  // Asserted on every plan: CI keeps its way into Vieta and Minerva, and no machine reaches the management of a site it does not belong to.
   "tests": [
     {
       "src":    "tag:ci",
-      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443"],
+      "accept": ["${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443", "${minerva.hosts.pve.ipv4}:8006"],
+      "deny":   ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.nas.ipv4}:22", "${minerva.hosts.nas.ipv4}:9100"],
     },
-%{ for tag in ["tag:minerva", "tag:minerva-oob", "tag:minerva-k8s", "tag:cloud-edge"] ~}
+%{ for tag in ["tag:minerva-oob", "tag:minerva-k8s", "tag:cloud-edge"] ~}
     {
       "src":  "${tag}",
       "deny": ["${vieta.hosts.nuc.ipv4}:22", "${vieta.hosts.nuc.ipv4}:8006", "${vieta.hosts.cp1.ipv4}:6443"],
     },
 %{ endfor ~}
-%{ for tag in ["tag:vieta-k8s", "tag:vieta-oob", "tag:ci", "tag:cloud-edge"] ~}
+%{ for tag in ["tag:vieta-k8s", "tag:vieta-oob", "tag:cloud-edge"] ~}
     {
       "src":  "${tag}",
-      "deny": ["${cidrhost(minerva.network, 10)}:22", "${cidrhost(minerva.network, 10)}:8006"],
+      "deny": ["${minerva.hosts.pve.ipv4}:22", "${minerva.hosts.pve.ipv4}:8006"],
     },
 %{ endfor ~}
   ],

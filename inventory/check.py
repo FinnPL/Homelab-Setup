@@ -465,8 +465,8 @@ def claim(used, a, where):
     used[a] = where
 
 
-def check_lan(network, used, fp, m):
-    """Other sites' fixed addresses on the Athena LAN: gw1-aah1, and Minerva until it moves."""
+def check_lan(network, used, fp):
+    """Other sites' fixed addresses on Vieta's Athena LAN: gw1-aah1."""
     if not network:
         return
     # Malformed values were reported by the per-site checks already.
@@ -477,55 +477,82 @@ def check_lan(network, used, fp, m):
                 if i.network != network:
                     fail(f"routers.{name}.uplink.v4", f"{i} is not on {network}")
                 claim(used, i.ip, f"routers.{name}.uplink.v4")
-        if ipaddress.ip_network(m["lan"]["network"]) == network:
-            claim(used, ipaddress.ip_address(m["pve"]), "minerva.pve")
-            claim(used, ipaddress.ip_interface(m["nas"]).ip, "minerva.nas")
     except ValueError:
         pass
 
 
-def check_minerva(m):
-    lan = net("minerva.lan.network", m["lan"]["network"], 4)
-    for k in ("gateway", "dns"):
-        a = addr(f"minerva.lan.{k}", m["lan"][k], 4)
-        if a and lan and a not in lan:
-            fail(f"minerva.lan.{k}", f"{a} is outside {lan}")
-    pve = addr("minerva.pve", m["pve"], 4)
-    nas = iface("minerva.nas", m["nas"], 4)
-    for name, a in [("pve", pve), ("nas", nas and nas.ip)]:
-        if a and lan and a not in lan:
-            fail(f"minerva.{name}", f"{a} is outside {lan}")
-    if nas and lan and nas.network != lan:
-        fail("minerva.nas", f"{m['nas']} is not on {lan}")
-    if pve and nas and pve == nas.ip:
-        fail("minerva.nas", "same address as the host")
-
-    # network and hosts: the site LAN in Freiburg; lan, pve and nas: where the box is, Vieta's LAN until the move.
+def check_minerva(m, vieta):
+    prefix = quiet(m["prefix"])
     site = net("minerva.network", m["network"], 4)
+    other = quiet(vieta["network"])
+    if site and other and site.overlaps(other):
+        fail("minerva.network", f"{site} overlaps vieta.network {other}")
     addr("minerva.unifiController", m["unifiController"], 4)
     addr("minerva.fritzbox", m["fritzbox"], 4)
-    seen = {}
+
+    # Athena is a UniFi VLAN; services lives only on a Proxmox bridge without a port, routed by gw1-fbg1.
+    nets, used, lbs = {}, {}, {}
+    for name, v in m["vlans"].items():
+        w = f"minerva.vlans.{name}"
+        n = net(f"{w}.network", v["network"], 4)
+        if site and n and not n.subnet_of(site):
+            fail(f"{w}.network", f"{n} is outside {site}")
+        for other, o in nets.items():
+            if n and o and n.overlaps(o):
+                fail(f"{w}.network", f"{n} overlaps minerva.vlans.{other}")
+        if ("vlan" in v) == ("bridge" in v):
+            fail(w, "either a UniFi VLAN id (vlan) or a Proxmox bridge (bridge)")
+        if "vlan" in v and not (isinstance(v["vlan"], int) and 1 <= v["vlan"] <= 4094):
+            fail(f"{w}.vlan", f"{v['vlan']!r} is not a VLAN id")
+        gw = addr(f"{w}.gateway", v["gateway"], 4)
+        if n and gw and gw not in n:
+            fail(f"{w}.gateway", f"{gw} is outside {n}")
+        if "ipv6Network" in v:
+            v6 = net(f"{w}.ipv6Network", v["ipv6Network"], 6, 64)
+            if v6 and prefix and not v6.subnet_of(prefix):
+                fail(f"{w}.ipv6Network", f"{v6} is outside {prefix}")
+        lbs[name] = None
+        if "loadBalancers" in v:
+            lbs[name] = net(f"{w}.loadBalancers", v["loadBalancers"], 4)
+            if n and lbs[name] and not lbs[name].subnet_of(n):
+                fail(f"{w}.loadBalancers", f"{lbs[name]} is outside {n}")
+        nets[name] = n
+        used[name] = {}
+        claim(used[name], gw, f"{w}.gateway")
+
+    # Every host sits on Athena.
+    athena, macs, names = nets["athena"], {}, {}
     for name, h in m["hosts"].items():
         w = f"minerva.hosts.{name}"
         if not re.fullmatch(r"[a-z][a-z0-9-]*", name):
             fail(w, "not a lower-case name")
         a = addr(f"{w}.ipv4", h["ipv4"], 4)
-        if a and site and a not in site:
-            fail(f"{w}.ipv4", f"{a} is outside {site}")
-        if a in seen:
-            fail(f"{w}.ipv4", f"{a} is also {seen[a]}")
-        seen[a] = w
-        if not re.fullmatch(r"[a-z0-9-]+\.athena", h["dns"]):
-            fail(f"{w}.dns", f"{h['dns']!r} is not a <name>.athena name")
+        if a and athena and (a not in athena or a in (athena.network_address, athena.broadcast_address)):
+            fail(f"{w}.ipv4", f"{a} is not a host address in {athena}")
+        claim(used["athena"], a, w)
+        if "mac" in h:
+            if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", h["mac"]):
+                fail(f"{w}.mac", f"{h['mac']!r} is not a lower-case MAC address")
+            elif h["mac"] in macs:
+                fail(f"{w}.mac", f"same MAC as {macs[h['mac']]}")
+            macs[h["mac"]] = w
+        dns = h["dns"]
+        if not re.fullmatch(r"[a-z0-9-]+\.athena", dns):
+            fail(f"{w}.dns", f"{dns!r} is not a <name>.athena name")
+        elif dns in names:
+            fail(f"{w}.dns", f"same name as {names[dns]}")
+        names[dns] = w
+
+
+def quiet(v):
+    try:
+        return ipaddress.ip_network(v)
+    except ValueError:
+        return None
 
 
 def check_prefixes(fp, vieta, m):
     """No two of our blocks overlap; the rest of each block's shape is checked with its site."""
-    def quiet(v):
-        try:
-            return ipaddress.ip_network(v)
-        except ValueError:
-            return None
     p = fp["prefixes"]
     aggregate = quiet(p["aggregate"])
     minerva = net("minerva.prefix", m["prefix"], 6, 48)
@@ -572,9 +599,9 @@ def main():
         network, used = check_vieta(vieta)
         check_fplnet(fp, vieta)
         check_ssh_principals(fp, vieta)
-        check_minerva(minerva)
+        check_minerva(minerva, vieta)
         check_prefixes(fp, vieta, minerva)
-        check_lan(network, used, fp, minerva)
+        check_lan(network, used, fp)
         for site, data in (("vieta", vieta), ("minerva", minerva)):
             check_cluster(site, data)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as e:
