@@ -54,7 +54,8 @@
       "ip":  ["*"],
     },
 
-    // CI reaches the Vieta LAN.
+    // CI reaches the Vieta LAN through whichever subnet router is up: the in-cluster
+    // Connector normally, the out-of-band Pi when the cluster is down.
     {
       "src": ["tag:ci"],
       "dst": ["${vieta.vlans.athena.network}"],

@@ -20,6 +20,7 @@
   <key>PayloadDisplayName</key><string>lippok.dev DNS</string>
   <key>PayloadIdentifier</key><string>dev.lippok.dns</string>
   <key>PayloadRemovalDisallowed</key><false/>
+  <key>PayloadScope</key><string>System</string>
   <key>PayloadType</key><string>Configuration</string>
   <key>PayloadUUID</key><string>121C52D4-5FB3-4AAC-B3E2-311111868393</string>
   <key>PayloadVersion</key><integer>1</integer>

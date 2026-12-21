@@ -4,10 +4,14 @@
       "network": "10.10.0.0/16",
       "prefix": "2a0c:b641:f94::/48",
       "hostServiceNetwork": "2a0c:b641:f94:20::/64",
-      "podNetwork": "2a0c:b641:f94:8100::/56",
-      "publicServicePool": "2a0c:b641:f94:8000::/64",
-      "clusterAsn": 4200218255,
       "sshPrincipal": "vieta",
+      "cluster": {
+        "controlplane": "cp1",
+        "asn": 4200218255,
+        "podNetwork": "2a0c:b641:f94:8100::/56",
+        "publicServicePool": "2a0c:b641:f94:8000::/64",
+        "pki": { "k8s": "pki-k8s", "talos": "pki-talos" }
+      },
       "unifiController": "10.10.0.1",
       "vlans": {
         "athena": {
@@ -38,8 +42,8 @@
         "pi3": { "ipv4": "10.10.1.63", "mac": "dc:a6:32:1f:b3:fb", "dns": "talos-w3.athena", "k8sNode": "talos-urr-99l", "services": "10.10.3.63" },
         "db1": { "ipv4": "10.10.1.66", "mac": "bc:24:11:00:00:66", "dns": "talos-w6.athena", "k8sNode": "talos-4ut-tyx", "services": "10.10.3.66", "servicesMac": "bc:24:11:00:03:66" },
         "dietpi": { "ipv4": "10.10.1.75", "mac": "b8:27:eb:3f:14:f4", "dns": "dietpi.athena" },
-        "nfs": { "ipv4": "10.10.1.80", "mac": "bc:24:11:00:00:80", "dns": "nfs.athena" },
-        "ntp1-mgmt": { "ipv4": "10.10.1.122", "mac": "98:fe:54:7f:e0:41", "dns": "ntp1-mgmt.athena" },
+        "nfs": { "ipv4": "10.10.1.80", "mac": "bc:24:11:00:00:80", "dns": "nfs.athena", "vaultSsh": true },
+        "ntp1-mgmt": { "ipv4": "10.10.1.122", "mac": "98:fe:54:7f:e0:41", "dns": "ntp1-mgmt.athena", "vaultSsh": true },
         "ntp1": { "ipv4": "10.10.3.123", "mac": "a0:36:9f:62:bf:96", "dns": "ntp1.athena", "vlan": "services" },
         "apollo": { "ipv4": "10.10.1.195", "mac": "00:11:32:7f:65:e3", "dns": "apollo.athena" }
       }

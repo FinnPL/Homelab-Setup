@@ -272,7 +272,7 @@ def check_fplnet(fp, vieta):
         if end.startswith("gw") and gp in used:
             fail("rosenpassGatewayPort", f"{end} already listens on {gp} for {used[gp]}")
 
-    pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
+    pool = net("vieta.cluster.publicServicePool", vieta["cluster"]["publicServicePool"], 6, 64)
     host_udp = {}
     for name, s in fp["siteServices"].items():
         w = f"siteServices.{name}"
@@ -337,15 +337,12 @@ def check_ssh_principals(fp, vieta):
 def check_vieta(vieta):
     # hostServiceNetwork is on no link: it holds the addresses of host services (ntp1), routed by gw1.
     hosts6 = net("vieta.hostServiceNetwork", vieta["hostServiceNetwork"], 6, 64)
-    pods = net("vieta.podNetwork", vieta["podNetwork"], 6, 56)
+    pods = net("vieta.cluster.podNetwork", vieta["cluster"]["podNetwork"], 6, 56)
     prefix = net("vieta.prefix", vieta["prefix"], 6, 48)
-    pool = net("vieta.publicServicePool", vieta["publicServicePool"], 6, 64)
-    for name, n in [("hostServiceNetwork", hosts6), ("podNetwork", pods), ("publicServicePool", pool)]:
+    pool = net("vieta.cluster.publicServicePool", vieta["cluster"]["publicServicePool"], 6, 64)
+    for name, n in [("hostServiceNetwork", hosts6), ("cluster.podNetwork", pods), ("cluster.publicServicePool", pool)]:
         if n and prefix and not n.subnet_of(prefix):
             fail(f"vieta.{name}", f"{n} is outside {prefix}")
-    asn = vieta["clusterAsn"]
-    if not 4200000000 <= asn <= 4294967294:
-        fail("vieta.clusterAsn", f"{asn} is not a private 32-bit ASN")
 
     addr("vieta.unifiController", vieta["unifiController"], 4)
 
@@ -375,7 +372,7 @@ def check_vieta(vieta):
             v6 = net(f"{w}.ipv6Network", v["ipv6Network"], 6, 64)
             if v6 and prefix and not v6.subnet_of(prefix):
                 fail(f"{w}.ipv6Network", f"{v6} is outside {prefix}")
-            others = [("vieta.hostServiceNetwork", hosts6), ("vieta.podNetwork", pods), ("vieta.publicServicePool", pool)]
+            others = [("vieta.hostServiceNetwork", hosts6), ("vieta.cluster.podNetwork", pods), ("vieta.cluster.publicServicePool", pool)]
             others += [(f"vieta.vlans.{k}.ipv6Network", o) for k, o in v6nets.items()]
             for other, o in others:
                 if v6 and o and v6.overlaps(o):
@@ -411,6 +408,10 @@ def check_vieta(vieta):
         if k8s and not re.fullmatch(r"talos-[a-z0-9]{3}-[a-z0-9]{3}", h["k8sNode"]):
             fail(f"{w}.k8sNode", f"{h['k8sNode']!r} is not a Talos node name")
         # A host sits on Athena unless it names the VLAN it serves in (then it has no leg on Athena).
+        if h.get("vaultSsh", True) is not True:
+            fail(f"{w}.vaultSsh", "is true or left out")
+        if k8s and "vaultSsh" in h:
+            fail(f"{w}.vaultSsh", "Talos nodes have no SSH")
         vlan = h.get("vlan", "athena")
         if vlan not in nets:
             fail(f"{w}.vlan", f"{vlan!r} is not a vieta VLAN")
@@ -566,6 +567,32 @@ def check_prefixes(fp, vieta, m):
                 fail(k, f"{b} overlaps {k2} {b2}")
 
 
+def check_cluster(site, data):
+    """A site's Talos cluster, as access/ (homelab login) reads it."""
+    c = data.get("cluster")
+    if c is None:
+        return
+    w = f"{site}.cluster"
+    asn = c.get("asn")
+    if not isinstance(asn, int) or not 4200000000 <= asn <= 4294967294:
+        fail(f"{w}.asn", f"{asn} is not a private 32-bit ASN")
+    host = data.get("hosts", {}).get(c.get("controlplane"))
+    if host is None:
+        fail(f"{w}.controlplane", f"{c.get('controlplane')!r} is not a host of {site}")
+    elif not host.get("k8sNode"):
+        fail(f"{w}.controlplane", "is not a Talos node (k8sNode)")
+    pki = c.get("pki", {})
+    for api in ("k8s", "talos"):
+        if not re.fullmatch(r"pki-[a-z0-9-]+", str(pki.get(api, ""))):
+            fail(f"{w}.pki.{api}", "names a Vault PKI mount like pki-...")
+        ca = ROOT / "trust" / f"{site}-{api}-ca.crt"
+        if not ca.is_file() or not ca.read_text().startswith("-----BEGIN CERTIFICATE-----"):
+            fail(w, f"needs the {api} CA as PEM in inventory/trust/{ca.name}")
+    mounts = [pki.get(api) for api in ("k8s", "talos")]
+    if len(set(mounts)) != len(mounts):
+        fail(f"{w}.pki", "k8s and talos need their own mounts")
+
+
 def main():
     try:
         fp, vieta, minerva = load("fplnet.json"), load("vieta.json"), load("minerva.json")
@@ -575,6 +602,8 @@ def main():
         check_minerva(minerva, vieta)
         check_prefixes(fp, vieta, minerva)
         check_lan(network, used, fp)
+        for site, data in (("vieta", vieta), ("minerva", minerva)):
+            check_cluster(site, data)
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as e:
         fail("inventory", f"malformed: {type(e).__name__} {e}")
     for e in errors:

@@ -42,7 +42,7 @@ in {
       filterForward = true;
       extraForwardRules =
         ''
-          iifname "services" oifname "wg-er1-*" ip6 saddr { ${vieta.vlans.services.ipv6Network}, ${vieta.podNetwork} } accept
+          iifname "services" oifname "wg-er1-*" ip6 saddr { ${vieta.vlans.services.ipv6Network}, ${vieta.cluster.podNetwork} } accept
         ''
         + lib.optionalString (siteServices != []) ''
           iifname "wg-er1-*" oifname "services" ip6 daddr . tcp dport { ${lib.concatStringsSep ", " siteServices} } accept

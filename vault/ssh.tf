@@ -100,9 +100,9 @@ locals {
   # 90 days, in seconds. ssh-cert-converge.yaml renews both sites weekly
   ssh_host_cert_ttl = "7776000"
 
-  # The Vieta hosts whose Ansible tasks/vault-ssh-ca.yml requests a host certificate
+  # The Vieta hosts marked vaultSsh in the inventory (their Ansible tasks/vault-ssh-ca.yml requests a host certificate)
   homelab_host_principals = flatten([
-    for h in ["nfs", "ntp1-mgmt"] : [local.vieta_hosts[h].ipv4, local.vieta_hosts[h].dns]
+    for h in local.vieta_hosts : [h.ipv4, h.dns] if try(h.vaultSsh, false)
   ])
   vieta_hosts = jsondecode(file("${path.module}/../inventory/vieta.json")).inventory.vieta.hosts
 
