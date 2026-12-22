@@ -56,6 +56,8 @@ resource "helm_release" "cilium" {
       }
     })
   ]
+
+  depends_on = [helm_release.prometheus_operator_crds]
 }
 
 resource "kubectl_manifest" "load_balancer_pool" {
