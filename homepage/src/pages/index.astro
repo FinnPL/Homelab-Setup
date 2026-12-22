@@ -62,14 +62,14 @@ const shown = featured.filter((p) => p.home !== false);
         <span class="go">Hardware and software →</span>
       </a>
       <a class="card big" href="/minerva">
-        <div class="where">Freiburg (not moved yet)</div>
+        <div class="where">Freiburg</div>
         <h3>Minerva</h3>
-        <p>A Proxmox box in Freiburg with a pull-only backup NAS.</p>
+        <p>A Proxmox box in Freiburg with a Talos cluster, the second DNS site and a pull-only backup NAS.</p>
         <dl class="facts">
           <dt>hosts</dt><dd>Proxmox on a Ryzen box, 32 GB</dd>
           <dt>storage</dt><dd>ZFS mirror, 2 × 8 TB SAS</dd>
-          <dt>cluster</dt><dd><span class="nb">not built yet</span></dd>
-          <dt>uplink</dt><dd><span class="nb">not built yet</span></dd>
+          <dt>cluster</dt><dd>1 control plane, 1 worker</dd>
+          <dt>uplink</dt><dd>gw1.fbg1 to all three edges</dd>
         </dl>
         <span class="go">Hardware and software →</span>
       </a>

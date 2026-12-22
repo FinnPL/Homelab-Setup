@@ -14,6 +14,14 @@ const edges = Object.fromEntries(
     ]),
 );
 
+// Each site's own site-data name: siteServices site-data.<site>.relay.lippok.dev
+const siteData = Object.fromEntries(
+  Object.keys(fplnet.siteServices)
+    .map((name) => name.match(/^site-data\.([a-z]+)\.relay\.lippok\.dev$/))
+    .filter(Boolean)
+    .map(([name, site]) => [site, name]),
+);
+
 export default defineConfig({
   site: "https://lippok.dev",
   build: { format: "file" },
@@ -22,6 +30,6 @@ export default defineConfig({
   redirects: { "/homelab": "/vieta", "/projects": "/repos" },
   integrations: [sitemap({ filter: (page) => !/\/(datenschutz|homelab|projects)$/.test(page) })],
   vite: {
-    define: { __FPLNET__: JSON.stringify({ asn: fplnet.asn, aggregate: fplnet.prefixes.aggregate, edges }) },
+    define: { __FPLNET__: JSON.stringify({ asn: fplnet.asn, aggregate: fplnet.prefixes.aggregate, edges, siteData }) },
   },
 });

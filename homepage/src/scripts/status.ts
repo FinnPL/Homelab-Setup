@@ -1,10 +1,7 @@
-// Per-day status bars from site-data's status.json, rewritten from Gatus every 5 minutes.
-import { STATUS_DATA } from "../lib/net";
+// Per-day status bars from each site's status.json, rewritten from its Gatus every 5 minutes.
+import { SITE_IDS, siteDataUrl, type SiteId } from "../lib/net";
 
-// Rows with no check behind them yet are listed as such, not drawn as bars.
-const NOT_BUILT = ["DNS Minerva"];
-
-type StatusJson = {
+export type StatusJson = {
   generated?: string;
   keys?: string[];
   rows?: { label: string; state: string; days?: number[]; minutes?: number[] }[];
@@ -32,22 +29,27 @@ function span(cls: string, text = "") {
   return s;
 }
 
-export async function renderStatus(list: HTMLElement, stampEl: HTMLElement | null, days: number) {
-  let data: StatusJson | null = null;
+export async function fetchStatus(site: SiteId): Promise<StatusJson | null> {
   try {
-    const res = await fetch(STATUS_DATA, { cache: "no-store" });
-    if (res.ok) data = await res.json();
+    const res = await fetch(siteDataUrl(site, "status.json"), { cache: "no-store" });
+    return res.ok ? await res.json() : null;
   } catch {
-    data = null;
+    return null;
   }
+}
 
-  const rows = Array.isArray(data?.rows) ? data.rows : [];
-  const generated = data?.generated ? new Date(data.generated) : null;
-  const stale = !generated || Date.now() - generated.getTime() > STALE_MS;
+export async function renderStatus(list: HTMLElement, stampEl: HTMLElement | null, days: number) {
+  // Every site's rows, in site order; a site whose file is missing adds none.
+  const files = (await Promise.all(SITE_IDS.map(fetchStatus))).map((data) => {
+    const generated = data?.generated ? new Date(data.generated) : null;
+    return { data, generated, stale: !generated || Date.now() - generated.getTime() > STALE_MS };
+  });
+  const rows = files.flatMap((f) => (Array.isArray(f.data?.rows) ? f.data.rows.map((row) => ({ row, f })) : []));
 
   if (rows.length === 0) list.append(li("Status", span("nbrow", "no data")));
 
-  for (const row of rows) {
+  for (const { row, f } of rows) {
+    const { data, stale } = f;
     const d = Array.isArray(row.days) ? row.days.slice(-days) : [];
     const keys = Array.isArray(data!.keys) ? data!.keys.slice(-d.length) : [];
     const minutes = Array.isArray(row.minutes) ? row.minutes.slice(-d.length) : [];
@@ -70,9 +72,9 @@ export async function renderStatus(list: HTMLElement, stampEl: HTMLElement | nul
     list.append(li(row.label, bars, pill));
   }
 
-  for (const name of NOT_BUILT) list.append(li(name, span("nbrow", "no check yet"), span("pill nb", "Not built yet")));
-
-  if (stampEl && generated && stale) {
+  // The oldest file that stopped updating
+  const generated = files.filter((f) => f.generated && f.stale).map((f) => f.generated!).sort((a, b) => a.getTime() - b.getTime())[0];
+  if (stampEl && generated) {
     const when = generated.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     stampEl.textContent = "no update since " + when;
     stampEl.classList.add("stale");

@@ -177,27 +177,27 @@ const prints: [string, string][] = [
 </Base>
 
 <script>
-  import { EDGES, EDGE_IDS, GW1_AAH1_PREFERENCE } from "../lib/net";
-  import { state, on, want, fresh, NO_DATA } from "../scripts/feed";
+  import { EDGES, EDGE_IDS, GATEWAY_PREFERENCE } from "../lib/net";
+  import { state, on, want, fresh, site, siteTried, NO_DATA } from "../scripts/feed";
 
   const box = document.getElementById("strip")!;
   const set = (k: string, v: string) => (box.querySelector(`[data-k="${k}"]`)!.innerHTML = v);
   const up = (e: (typeof EDGE_IDS)[number]) => fresh(e)?.sessions.find((x) => x.name === "ibgp_gw1_aah1")?.up;
 
   on(() => {
-    const v = state.site.ok ? state.site.data?.sites.vieta : undefined;
+    const v = site("vieta");
     if (v) {
       set("nodes", `${v.nodes_ready}/${v.nodes} <small>ready</small>`);
       set("apps", `${v.apps_synced}/${v.apps} <small>synced</small>`);
       set("pods", String(v.pods_running));
       set("cpu", (v.cpu_used * 100).toFixed(0) + " %");
       set("mem", (v.memory_used * 100).toFixed(0) + " %");
-    } else for (const k of ["nodes", "apps", "pods", "cpu", "mem"]) set(k, state.site.tried ? NO_DATA : "");
+    } else for (const k of ["nodes", "apps", "pods", "cpu", "mem"]) set(k, siteTried("vieta") ? NO_DATA : "");
 
     const seen = EDGE_IDS.filter((e) => fresh(e));
     const none = EDGE_IDS.some((e) => state.edges[e].tried) ? NO_DATA : "";
     set("bgp", seen.length ? `${seen.filter(up).length}/${EDGE_IDS.length} <small>edges</small>` : none);
-    const via = GW1_AAH1_PREFERENCE.find(up);
+    const via = GATEWAY_PREFERENCE.find(up);
     const rtt = via ? fresh(via)?.links.find((l) => l.target === "gw1.aah1")?.rtt_ms : undefined;
     set("via", via ? `${EDGES[via].name}${rtt != null ? ` <small>${rtt.toFixed(1)} ms</small>` : ""}` : seen.length ? NO_DATA : none);
   });

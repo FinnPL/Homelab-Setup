@@ -262,8 +262,8 @@ def short_v6(prefix: str) -> str:
     return prefix.replace("2a0c:b641:", "")
 
 
-def apps() -> list[str]:
-    return sorted(p.stem for p in (ROOT / "vieta" / "apps").glob("*.yaml"))
+def apps(site: str = "vieta") -> list[str]:
+    return sorted(p.stem for p in (ROOT / site / "apps").glob("*.yaml"))
 
 
 # ---------------------------------------------------------------- 1. sites
@@ -647,7 +647,7 @@ def traffic() -> Svg:
     return s
 
 
-# ---------------------------------------------------------------- 4. Vieta stack
+# ---------------------------------------------------------------- 4. each site's stack
 
 APP_GROUPS = [
     ("GitOps", ["argocd", "namespaces"]),
@@ -658,7 +658,8 @@ APP_GROUPS = [
     ("Apps", ["authentik", "gatus", "it-tools"]),
 ]
 
-STACK = [
+# Per site, top down: (owner, tool, items); the hardware row last.
+STACKS = {"vieta": [
     ("vieta/03-services", "terraform + helm",
      ["Cilium", "Gateway API", "cert-manager", "csi-driver-nfs", "External Secrets", "ArgoCD", "Cloudflare DNS"]),
     ("vieta/02-infrastructure", "terraform + ansible",
@@ -667,12 +668,22 @@ STACK = [
      [*(f"VLAN {v['vlan']} {name.capitalize()}" for name, v in VIETA["vlans"].items()), "zone firewall", "DHCP + local DNS"]),
     ("vieta/physical-setup.md", "hardware",
      ["Intel NUC (Proxmox)", "3 × Raspberry Pi 4", "UCG Ultra", "USW Flex 2.5G", "USW Ultra", "JetKVM"]),
-]
+], "minerva": [
+    ("minerva/03-services", "terraform + helm",
+     ["Cilium", "cert-manager", "External Secrets", "Prometheus Operator CRDs", "ArgoCD"]),
+    ("minerva/02-infrastructure", "terraform",
+     ["Talos control plane (VM)", "Talos worker (VM)", "gw1-fbg1 (VM)"]),
+    ("minerva/nas-infrastructure", "terraform, YubiKey only",
+     ["nas (VM)", "HBA passthrough"]),
+    ("lippok.dev/minerva", "hardware",
+     ["Ryzen box (Proxmox)", "SAS3008 HBA", "2 × 8 TB SAS", "UniFi", "FritzBox", "JetKVM", "Pi (out-of-band)"]),
+]}
 
 
-def stack() -> Svg:
+def stack(site: str) -> Svg:
     W = 960
-    have = set(apps())
+    STACK = STACKS[site]
+    have = set(apps(site))
     groups = [(g, [a for a in names if a in have]) for g, names in APP_GROUPS]
     known = {a for _, names in groups for a in names}
     if have - known:
@@ -682,13 +693,13 @@ def stack() -> Svg:
     gx, bx = 16, 222
     ah = 30 * len(groups) + 30
     H = 16 + ah + 12 + len(STACK) * 58 + 16
-    s = Svg(W, H, "Vieta from hardware to applications")
+    s = Svg(W, H, f"{site.capitalize()} from hardware to applications")
 
     # apps band
     y = 16
-    s.rect(bx, y, W - 16 - bx, ah, "panel-vieta", rx=12)
-    s.text(gx, y + 26, "charts/", "mono b t-vieta")
-    s.text(gx, y + 44, "+ vieta/apps/", "mono s t-vieta")
+    s.rect(bx, y, W - 16 - bx, ah, f"panel-{site}", rx=12)
+    s.text(gx, y + 26, "charts/", f"mono b t-{site}")
+    s.text(gx, y + 44, f"+ {site}/apps/", f"mono s t-{site}")
     s.text(gx, y + 62, f"ArgoCD, {len(have)} apps", "s i2")
     yy = y + 16
     for g, names in groups:
@@ -699,13 +710,13 @@ def stack() -> Svg:
         yy += 30
     # hand-off
     hy = y + ah
-    s.path(f"M{bx + 60:g},{hy + 12:g} L{bx + 60:g},{hy + 1:g}", "ln-vieta", "vieta")
+    s.path(f"M{bx + 60:g},{hy + 12:g} L{bx + 60:g},{hy + 1:g}", f"ln-{site}", site)
     s.text(bx + 70, hy + 10, "root app hands off to GitOps", "xs i2")
 
     y = hy + 12
     for k, (owner, tool, items) in enumerate(STACK):
         y += 6
-        hw = owner.endswith(".md")
+        hw = tool == "hardware"
         s.rect(bx, y, W - 16 - bx, 46, "panel" if not hw else "ghost", rx=10)
         s.text(gx, y + 20, owner, "mono s b" + ("" if not hw else " i2"))
         s.text(gx, y + 37, tool, "s i3")
@@ -857,7 +868,8 @@ def repo() -> Svg:
 
 # ---------------------------------------------------------------- main
 
-DIAGRAMS = {"sites": sites, "delivery": delivery, "repo": repo, "traffic": traffic, "stack": stack, "trust": trust}
+DIAGRAMS = {"sites": sites, "delivery": delivery, "repo": repo, "traffic": traffic,
+            "stack": lambda: stack("vieta"), "stack-minerva": lambda: stack("minerva"), "trust": trust}
 
 
 # Diagrams also served elsewhere: name -> (directory, palette).

@@ -4,7 +4,7 @@
 type Edge = { name: string; city: string; provider: string; prefix: string; loopback: string };
 
 // From inventory/fplnet.json, put in by astro.config.mjs.
-declare const __FPLNET__: { asn: number; aggregate: string; edges: Record<string, Edge> };
+declare const __FPLNET__: { asn: number; aggregate: string; edges: Record<string, Edge>; siteData: Record<string, string> };
 const FPLNET = __FPLNET__;
 
 export const ASN = `AS${FPLNET.asn}`;
@@ -16,9 +16,11 @@ export const EDGES: Record<EdgeId, Edge> = FPLNET.edges;
 export const EDGE_IDS = Object.keys(EDGES) as EdgeId[];
 
 export const liveUrl = (e: EdgeId) => `https://${EDGES[e].name}.fplnet.net/live.json`;
-export const SITE_DATA = "https://site-data.relay.lippok.dev/site.json";
-export const STATUS_DATA = "https://site-data.relay.lippok.dev/status.json";
-export const NTP_DATA = "https://site-data.relay.lippok.dev/ntp.json";
+// Each site publishes its own site.json and status.json; ntp.json comes from Vieta, where ntp1 runs.
+export type SiteId = "vieta" | "minerva";
+export const SITE_IDS = Object.keys(FPLNET.siteData) as SiteId[];
+export const siteDataUrl = (site: SiteId, file: "site.json" | "status.json" | "ntp.json") => `https://${FPLNET.siteData[site]}/${file}`;
+export const NTP_DATA = siteDataUrl("vieta", "ntp.json");
 export const timeUrl = (e: EdgeId) => `https://${EDGES[e].name}.fplnet.net/time`;
 export const NTP_HOST = "ntp1.aah1.fplnet.net";
 export const NTP_POOL = [
@@ -34,9 +36,9 @@ export const LOOKING_GLASS = "https://lg.fplnet.net/";
 export const lgSummary = (e: EdgeId) => `${LOOKING_GLASS}summary/${EDGES[e].loopback}`;
 export const lgSession = (e: EdgeId, protocol: string) => `${LOOKING_GLASS}detail/${EDGES[e].loopback}/${encodeURIComponent(protocol)}`;
 
-// gw1-aah1 takes its default route from the edges in this order (local pref 200/150/100 in
-// from_edge, fplnet/nixos/hosts/gw1-aah1).
-export const GW1_AAH1_PREFERENCE: EdgeId[] = ["fra1", "dus1", "ams1"];
+// Both gateways take their default route from the edges in this order (local pref 200/150/100 in
+// from_edge, fplnet/nixos/modules/gateway-bgp.nix).
+export const GATEWAY_PREFERENCE: EdgeId[] = ["fra1", "dus1", "ams1"];
 
 // Names of the networks behind each external BGP session, by session name.
 const NETWORKS: [RegExp, string][] = [
