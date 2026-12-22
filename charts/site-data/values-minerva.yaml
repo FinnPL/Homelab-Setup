@@ -1,4 +1,5 @@
 site: minerva
+storageClass: local-path
 relay:
   name: site-data.minerva.relay.lippok.dev
 statusRows:

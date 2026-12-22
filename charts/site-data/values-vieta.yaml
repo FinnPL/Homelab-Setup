@@ -1,4 +1,5 @@
 site: vieta
+storageClass: nfs-client
 relay:
   name: site-data.vieta.relay.lippok.dev
 statusRows:
