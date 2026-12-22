@@ -1,5 +1,12 @@
 # Temporary worker for DB and other block-storage workloads until NAS iSCSI/NFS replaces this node and the Proxmox NFS server.
 
+locals {
+  federated = {
+    for site in local.vieta.prometheus.federates : site => jsondecode(file("${path.module}/../../inventory/${site}.json")).inventory[site]
+  }
+  federation_targets = [for site, inv in local.federated : inv.hosts[inv.prometheus.host].ipv4]
+}
+
 data "talos_machine_configuration" "db_worker" {
   cluster_name     = var.cluster_name
   cluster_endpoint = local.cluster_endpoint
@@ -15,6 +22,25 @@ data "talos_machine_configuration" "db_worker" {
       kind       = "KubeNodeConfig"
       labels = {
         "dedicated" = "database"
+      }
+    }),
+    # Prometheus runs here: the Prometheuses it federates are reached over the site link through gw1-aah1
+    yamlencode({
+      machine = {
+        network = {
+          interfaces = [
+            {
+              interface = local.talos_kinds.vm.nic
+              dhcp      = true
+              routes = [
+                for target in local.federation_targets : {
+                  network = "${target}/32"
+                  gateway = split("/", local.gw1_aah1.uplink.v4)[0]
+                }
+              ]
+            }
+          ]
+        }
       }
     }),
     yamlencode({

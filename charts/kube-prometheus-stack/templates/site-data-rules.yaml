@@ -45,14 +45,14 @@ spec:
           expr: count(argocd_app_info{health_status="Healthy"}) or count(argocd_app_info) * 0
           labels:
             site: {{ .Values.site }}
-        {{- if eq .Values.site "vieta" }}
-        # The NAS is scraped from here; labelled with the site it stands at
+        {{- if (index .Values.inventory .Values.site).hosts.nas }}
+        # The site's NAS
         - record: site:nas_pool_online:bool
-          expr: max(node_zfs_zpool_state{job="minerva-nas-node",zpool="nas",state="online"})
+          expr: max(node_zfs_zpool_state{job="{{ .Values.site }}-nas-node",zpool="nas",state="online"})
           labels:
-            site: minerva
+            site: {{ .Values.site }}
         - record: site:nas_free:bytes
-          expr: max(node_filesystem_avail_bytes{job="minerva-nas-node",mountpoint="/nas"})
+          expr: max(node_filesystem_avail_bytes{job="{{ .Values.site }}-nas-node",mountpoint="/nas"})
           labels:
-            site: minerva
+            site: {{ .Values.site }}
         {{- end }}

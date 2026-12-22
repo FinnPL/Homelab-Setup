@@ -5,25 +5,50 @@
   lib,
   ...
 }: let
-  inherit (inventory) fplnet minerva vieta;
+  inherit (inventory) fplnet vieta;
   port = 51840;
   uplink = fplnet.routers.${config.networking.hostName}.uplink.interface;
-  nas = minerva.hosts.nas.ipv4;
-  apollo = vieta.hosts.apollo.ipv4;
+  local = config.fplnet.site;
+  peer =
+    fplnet.routers.${
+      if local == "vieta"
+      then "gw1-fbg1"
+      else "gw1-aah1"
+    };
+  host = site: name: inventory.${site}.hosts.${name}.ipv4;
 
-  sites = {
-    vieta = {
-      peer = fplnet.routers.gw1-fbg1;
-      remote = nas;
-      forward = ''iifname "site-link" oifname "${uplink}" ip saddr ${nas} ip daddr ${apollo} tcp dport 22 accept'';
-    };
-    minerva = {
-      peer = fplnet.routers.gw1-aah1;
-      remote = apollo;
-      forward = ''iifname "${uplink}" oifname "site-link" ip saddr ${nas} ip daddr ${apollo} tcp dport 22 accept'';
-    };
-  };
-  site = sites.${config.fplnet.site};
+  # What may cross. The receiving gateway masquerades, so the target needs no route back but the source needs a route to the link via its gw1.
+  flows =
+    [
+      # The NAS pulls backups from Apollo
+      {
+        from = "minerva";
+        src = host "minerva" "nas";
+        dst = host "vieta" "apollo";
+        dport = 22;
+      }
+    ]
+    # A Prometheus federating another site
+    ++ map (site: {
+      from = "vieta";
+      src = host "vieta" vieta.prometheus.host;
+      dst = host site inventory.${site}.prometheus.host;
+      dport = inventory.${site}.prometheus.nodePort;
+    })
+    vieta.prometheus.federates;
+
+  # The far end's addresses, routed into the link
+  remotes = lib.unique (map (f:
+      if f.from == local
+      then f.dst
+      else f.src)
+    flows);
+  forward =
+    lib.concatMapStringsSep "\n" (f:
+      if f.from == local
+      then ''iifname "${uplink}" oifname "site-link" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept''
+      else ''iifname "site-link" oifname "${uplink}" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept'')
+    flows;
 in {
   boot.kernel.sysctl."net.ipv4.conf.all.forwarding" = lib.mkDefault 1;
 
@@ -41,15 +66,15 @@ in {
       };
       wireguardPeers = [
         {
-          PublicKey = site.peer.wireguard;
-          Endpoint = "[${site.peer.loopback}]:${toString port}";
-          AllowedIPs = ["${site.remote}/32"];
+          PublicKey = peer.wireguard;
+          Endpoint = "[${peer.loopback}]:${toString port}";
+          AllowedIPs = map (a: "${a}/32") remotes;
         }
       ];
     };
     networks."50-site-link" = {
       matchConfig.Name = "site-link";
-      routes = [{Destination = "${site.remote}/32";}];
+      routes = map (a: {Destination = "${a}/32";}) remotes;
       networkConfig = {
         IPv6AcceptRA = false;
         LinkLocalAddressing = "no";
@@ -62,7 +87,7 @@ in {
       extraInputRules = ''
         iifname "wg-er1-*" ip6 saddr ${fplnet.prefixes.aggregate} udp dport ${toString port} accept
       '';
-      extraForwardRules = site.forward;
+      extraForwardRules = forward;
     };
 
     nftables.tables.site-link = {

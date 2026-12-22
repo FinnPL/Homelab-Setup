@@ -51,7 +51,11 @@ in {
     inherit (inventory) adminKeys;
   };
 
-  minerva.monitoring.scrapeSources = [site.vlans.athena.network inventory.vieta.network];
+  minerva.monitoring.scrapeSources = [site.vlans.athena.network];
+  services.prometheus.exporters = {
+    node.port = site.hosts.nas.exporters.node;
+    smartctl.port = site.hosts.nas.exporters.smartctl;
+  };
 
   # Synology DSM
   minerva.backupPulls.apollo = {
