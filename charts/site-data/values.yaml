@@ -22,8 +22,6 @@ web:
     requests: { cpu: 5m, memory: 16Mi }
     limits: { memory: 48Mi }
 
-relay:
-  name: site-data.relay.lippok.dev
 
 staleAfterSeconds: 90
 

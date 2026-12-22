@@ -1,5 +1,8 @@
 site: vieta
 tailscaleAthena: true
+gatus:
+  fqdns: [lippok.dev, fplnet.net, mail.lippok.eu, discord.com, vault.cloud.lippok.dev]
+  fplnetChecks: true
 
 # Namespaces the site runs, each with a template of the same name. cluster.yaml and kube-system.yaml always apply.
 namespaces:

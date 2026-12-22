@@ -92,9 +92,9 @@ Prefixes, peering and BGP communities on [fplnet.net](https://fplnet.net); live 
 | Prefix | Use | Announced by |
 |:-------|:----|:-------------|
 | `2a0c:b641:f91::/48` | edge anycast: lippok.dev, fplnet.net, lg.fplnet.net | every edge whose health check passes |
-| `2a0c:b641:f92::/48` | site anycast: `dns.relay`, `site-data.relay` | every edge holding a route from a site gateway |
-| `2a0c:b641:f94::/48` | Vieta: nodes, pods, public services | every edge with iBGP to gw1-aah1 |
-| `2a0c:b641:f95::/48` | Minerva: nodes, pods, public services | every edge with iBGP to gw1-fbg1 |
+| `2a0c:b641:f92::/48` | site anycast: `dns.relay` | every edge holding a route from a site gateway |
+| `2a0c:b641:f94::/48` | Vieta: nodes, pods, public services (`site-data.vieta.relay`) | every edge with iBGP to gw1-aah1 |
+| `2a0c:b641:f95::/48` | Minerva: nodes, pods, public services (`site-data.minerva.relay`) | every edge with iBGP to gw1-fbg1 |
 | `2a0c:b641:f98::/48`, `f99`, `f9a` | er1-dus1, er1-ams1, er1-fra1; `:64::/96` of each holds the IPv4 clients it translates | its own edge |
 
 - **Routing:** BIRD 3, import filters after the NLNOG guide, RPKI origin validation from two Routinators, BCP 38 source filtering, receive limits on every session.

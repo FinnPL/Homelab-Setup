@@ -1,3 +1,5 @@
+{{- /* Only where the site has a Gateway */}}
+{{- with .Values.route }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -9,8 +11,9 @@ spec:
       namespace: gateway
       sectionName: https
   hostnames:
-    - status.lippok.dev
+    - {{ .hostname }}
   rules:
     - backendRefs:
         - name: gatus
           port: 80
+{{- end }}

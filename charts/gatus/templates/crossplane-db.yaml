@@ -1,3 +1,5 @@
+{{- /* Only where Gatus stores in Postgres (values-<site>.yaml crossplane) */}}
+{{- if .Values.crossplane }}
 {{- $poolerMode := "shared" -}}
 {{- $dedicatedPoolerPoolMode := "transaction" -}}
 {{- with .Values.crossplane -}}
@@ -29,3 +31,4 @@ spec:
 {{- end }}
   writeConnectionSecretToRef:
     name: gatus-db-credentials
+{{- end }}

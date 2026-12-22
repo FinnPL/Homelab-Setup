@@ -1,0 +1,2 @@
+namespace: site-data
+inventory: [fplnet, minerva]

@@ -155,6 +155,20 @@ resource "kubectl_manifest" "site_anycast_pool" {
   depends_on = [helm_release.cilium]
 }
 
+resource "kubectl_manifest" "public_minerva_pool" {
+  yaml_body = yamlencode({
+    apiVersion = "cilium.io/v2"
+    kind       = "CiliumLoadBalancerIPPool"
+    metadata   = { name = "public-minerva" }
+    spec = {
+      blocks          = [{ cidr = local.minerva.cluster.publicServicePool }]
+      serviceSelector = { matchLabels = { "lippok.dev/public" = "minerva" } }
+    }
+  })
+
+  depends_on = [helm_release.cilium]
+}
+
 resource "kubectl_manifest" "bgp_public_services" {
   yaml_body = yamlencode({
     apiVersion = "cilium.io/v2"

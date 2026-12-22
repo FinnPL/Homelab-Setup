@@ -4,8 +4,10 @@ namespaces:
   - cert-manager
   - dns
   - external-secrets
+  - gatus
   - kyverno
   - local-path-storage
   - monitoring
+  - site-data
   - tailscale
   - tetragon

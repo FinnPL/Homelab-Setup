@@ -7,8 +7,8 @@ metadata:
     app.kubernetes.io/name: site-data
 data:
   feed.py: |
-    # Writes site.json from the site:* recording rules and ntp.json from ntp1's metrics every 15 s. On a failed query the old file
-    # stays, so its "generated" time shows how stale it is.
+    # Writes site.json from this site's site:* recording rules (and ntp.json from ntp1's metrics, where ntp1 is) every 15 s.
+    # On a failed query the old file stays, so its "generated" time shows how stale it is.
     import json, os, time, urllib.parse, urllib.request
     from datetime import datetime, timezone
 
@@ -27,6 +27,7 @@ data:
         "site:nas_pool_online:bool": "nas_pool_online",
         "site:nas_free:bytes": "nas_free_bytes",
     }
+    NTP = os.environ.get("NTP") == "true"
     NTP_OUT = "/data/ntp.json"
     J = '{job="ntp1-node"}'
 
@@ -36,7 +37,8 @@ data:
 
     def read():
         sites = {}
-        for series in prom("query", query='{__name__=~"site:.+"}'):
+        # Only this site: another site's series may arrive here by federation, and that site publishes its own file.
+        for series in prom("query", query='{__name__=~"site:.+",site="' + SOURCE + '"}'):
             field = FIELDS.get(series["metric"]["__name__"])
             site = series["metric"].get("site")
             if field and site:
@@ -101,10 +103,11 @@ data:
         os.replace(path + ".tmp", path)
 
     while True:
-        try:
-            write(NTP_OUT, {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ntp1": ntp_read()})
-        except Exception as e:
-            print(f"ntp query failed: {e}", flush=True)
+        if NTP:
+            try:
+                write(NTP_OUT, {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ntp1": ntp_read()})
+            except Exception as e:
+                print(f"ntp query failed: {e}", flush=True)
         try:
             data = {
                 "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -122,7 +125,7 @@ data:
       {{- end }}
       default "";
     }
-    # Reached through the edges' TLS passthrough to the site-anycast address
+    # Reached through the edges' TLS passthrough to the site's own public address
     server {
       listen [::]:8443 ssl;
       listen 8443 ssl;
@@ -179,14 +182,8 @@ data:
     MIN_OUTAGE_MS = 10 * 60 * 1000
     DAY_MS = 86400000
 
-    ROWS = [
-        ("Website", lambda e: e.get("name") == "Website"),
-        ("Mail", lambda e: e.get("group") == "Mail"),
-        ("NAS", lambda e: e.get("group") == "NAS"),
-        ("Authentik", lambda e: e.get("name") == "Authentik"),
-        ("DNS Vieta", lambda e: e.get("name") == "DNS Vieta"),
-        ("NTP", lambda e: e.get("name") == "NTP"),
-    ]
+    # The rows lippok.dev shows (statusRows in values-<site>.yaml): each Gatus check by name or a whole group
+    ROWS = [(r["label"], lambda e, r=r: all(e.get(k) == v for k, v in r.items() if k != "label")) for r in json.loads(os.environ["STATUS_ROWS"])]
 
 
     def last_sunday(year, month):

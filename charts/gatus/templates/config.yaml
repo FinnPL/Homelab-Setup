@@ -1,6 +1,6 @@
 {{- /* The subchart mounts this as its externalConfigMap. Generated checks go before the first hand-written check
      of their group, or at the end: FPLNET router pings in edge prefix order, then the gateways, then
-     fplnet.net per edge; Vieta hosts by inventory name. A hand-written url containing a template is rendered with tpl. */}}
+     fplnet.net per edge (fplnetChecks); the site's hosts by inventory name. A hand-written url containing a template is rendered with tpl. */}}
 {{- $edges := dict }}
 {{- $gateways := list }}
 {{- range $name, $r := .Values.inventory.fplnet.routers }}
@@ -8,7 +8,9 @@
 {{- end }}
 {{- $order := list }}
 {{- range sortAlpha (keys $edges) }}{{ $order = append $order (get $edges .) }}{{ end }}
+{{- $site := index .Values.inventory (required "site: set it in values-<site>.yaml" .Values.site) }}
 {{- $generated := dict }}
+{{- if .Values.fplnetChecks }}
 {{- range concat $order $gateways }}
 {{- $check := merge (dict "name" . "url" (printf "icmp://%s.fplnet.net" (replace "-" "." .))) (deepCopy $.Values.fplnetRouterCheck) }}
 {{- $_ := set $generated $check.group (append (default (list) (get $generated $check.group)) $check) }}
@@ -17,11 +19,12 @@
 {{- $check := merge (dict "name" (printf "fplnet.net via %s" .) "url" (printf "https://%s.fplnet.net/healthz" (replace "-" "." .))) (deepCopy $.Values.fplnetEdgeCheck) }}
 {{- $_ := set $generated $check.group (append (default (list) (get $generated $check.group)) $check) }}
 {{- end }}
-{{- $v := .Values.vietaHosts }}
-{{- range $name, $h := .Values.inventory.vieta.hosts }}
+{{- end }}
+{{- $v := .Values.hosts }}
+{{- range $name, $h := $site.hosts }}
 {{- if not (has $name $v.skip) }}
 {{- $c := default (dict "group" $v.defaultGroup "name" $name) (get $v.checks $name) }}
-{{- $check := merge (dict "name" $c.name "group" $c.group "url" (printf "icmp://%s" (default $h.ipv4 $h.dns))) (deepCopy $.Values.vietaHostCheck) }}
+{{- $check := merge (dict "name" $c.name "group" $c.group "url" (printf "icmp://%s" (ternary $h.ipv4 (default $h.ipv4 $h.dns) $v.byAddress))) (deepCopy $.Values.hostCheck) }}
 {{- $_ := set $generated $c.group (append (default (list) (get $generated $c.group)) $check) }}
 {{- end }}
 {{- end }}

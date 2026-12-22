@@ -1,2 +1,2 @@
 namespace: site-data
-inventory: [fplnet]
+inventory: [fplnet, vieta]

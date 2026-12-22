@@ -5,9 +5,9 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     app.kubernetes.io/name: site-data
-    lippok.dev/public: site-anycast
+    lippok.dev/public: {{ .Values.site }}
   annotations:
-    lbipam.cilium.io/ips: {{ (index .Values.inventory.fplnet.siteServices .Values.relay.name).address | quote }}
+    lbipam.cilium.io/ips: {{ (index .Values.inventory.fplnet.siteServices (required "relay.name: set it in values-<site>.yaml" .Values.relay.name)).address | quote }}
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Local
