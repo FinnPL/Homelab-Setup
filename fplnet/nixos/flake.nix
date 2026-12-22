@@ -86,6 +86,8 @@
       };
     };
 
+    formatter = nixpkgs.lib.genAttrs ["x86_64-linux" "aarch64-darwin"] (system: nixpkgs.legacyPackages.${system}.alejandra);
+
     # CI deploys every router in the inventory
     deploy.nodes =
       builtins.mapAttrs (name: host: {

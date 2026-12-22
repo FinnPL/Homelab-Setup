@@ -49,6 +49,8 @@
       };
     };
 
+    formatter = nixpkgs.lib.genAttrs ["x86_64-linux" "aarch64-darwin"] (system: nixpkgs.legacyPackages.${system}.alejandra);
+
     # Built on the target (remoteBuild)
     deploy.nodes.nas = {
       hostname = inventory.minerva.hosts.nas.ipv4;

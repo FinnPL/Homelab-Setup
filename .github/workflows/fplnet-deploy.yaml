@@ -96,7 +96,7 @@ jobs:
         run: echo "NIXPKGS=github:NixOS/nixpkgs/$(jq -er '.nodes.nixpkgs.locked.rev' flake.lock)" >> "$GITHUB_ENV"
 
       - name: alejandra (format check)
-        run: nix run "${NIXPKGS}#alejandra" -- --check .
+        run: nix fmt -- --check .
 
       - name: statix (lint)
         run: nix run "${NIXPKGS}#statix" -- check .
