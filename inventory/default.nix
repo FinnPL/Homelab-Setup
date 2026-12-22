@@ -14,6 +14,20 @@ in
     # Interface addresses carry their prefix length: "194.28.99.178/27" -> "194.28.99.178".
     address = cidr: builtins.head (builtins.split "/" cidr);
 
+    # The site services a site's gateway forwards: those on the site anycast and those in the site's own prefix
+    siteServicesAt = site: let
+      stem = prefix: builtins.head (builtins.split "::/" prefix) + ":";
+      within = prefix: address: builtins.substring 0 (builtins.stringLength (stem prefix)) address == stem prefix;
+      own = (read ./${site}.json).${site}.prefix;
+    in
+      builtins.listToAttrs (map (name: {
+          inherit name;
+          value = fplnet.siteServices.${name};
+        }) (builtins.filter (name: let
+          a = fplnet.siteServices.${name}.address;
+        in
+          within fplnet.prefixes.siteAnycast a || within own a) (builtins.attrNames fplnet.siteServices)));
+
     # A host's site service also answers on IPv4 andevery edge translates it
     hostServicesV4 = map (name: let
       s = fplnet.siteServices.${name};

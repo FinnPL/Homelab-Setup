@@ -42,7 +42,7 @@ in {
     extraConfig = ''
       access_log off;
       absolute_redirect off;
-      add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://*.fplnet.net https://site-data.relay.lippok.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
+      add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://*.fplnet.net https://site-data.vieta.relay.lippok.dev https://site-data.minerva.relay.lippok.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
       add_header Referrer-Policy strict-origin-when-cross-origin always;
       add_header Cross-Origin-Opener-Policy same-origin always;
     '';

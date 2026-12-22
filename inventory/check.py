@@ -286,6 +286,7 @@ def check_fplnet(fp, vieta, minerva):
             fail("rosenpassGatewayPort", f"{end} already listens on {gp} for {used[gp]}")
 
     pool = net("vieta.cluster.publicServicePool", vieta["cluster"]["publicServicePool"], 6, 64)
+    minerva_pool = net("minerva.cluster.publicServicePool", minerva["cluster"]["publicServicePool"], 6, 64)
     host_udp = {}
     for name, s in fp["siteServices"].items():
         w = f"siteServices.{name}"
@@ -306,8 +307,9 @@ def check_fplnet(fp, vieta, minerva):
         else:
             if not name.endswith(".lippok.dev"):
                 fail(w, "only lippok.dev names")
-            if a and not (a in site_anycast or (pool and a in pool)):
-                fail(f"{w}.address", f"{a} is in neither {site_anycast} nor {pool}")
+            pools = [p for p in (pool, minerva_pool) if p]
+            if a and not (a in site_anycast or any(a in p for p in pools)):
+                fail(f"{w}.address", f"{a} is in neither {site_anycast} nor a site's publicServicePool")
         tcp, udp = s.get("tcp", []), s.get("udp", [])
         if not tcp and not udp:
             fail(w, "needs tcp or udp ports")

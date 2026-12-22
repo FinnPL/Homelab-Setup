@@ -1,4 +1,5 @@
 {{- if has "gatus" .Values.namespaces }}
+{{- $site := index .Values.inventory .Values.site }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -9,7 +10,9 @@ spec:
     matchLabels:
       app.kubernetes.io/name: gatus
   ingress:
+    {{- if .Values.gatewayBackends }}
     {{- include "np.fromGateway" (list 8080) | nindent 4 }}
+    {{- end }}
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: site-data
@@ -20,9 +23,13 @@ spec:
               protocol: TCP
     {{- include "np.fromPrometheus" (list 8080) | nindent 4 }}
   egress:
+    {{- if has "cnpg-system" .Values.namespaces }}
     {{- include "np.toPooler" . | nindent 4 }}
+    {{- end }}
+    {{- if .Values.gatewayBackends }}
     # Monitored services behind the Gateway
     {{- include "np.toGateway" (dict "root" $ "via" (keys .Values.gatewayBackends | sortAlpha)) | nindent 4 }}
+    {{- end }}
     - toEntities:
         - world
         - host
@@ -42,27 +49,31 @@ spec:
             - port: "53"
               protocol: UDP
     {{- include "np.dnsProxy" . | nindent 4 }}
+    {{- with $site.hosts.ntp1 }}
     - toCIDR:
-        - {{ .Values.inventory.vieta.hosts.ntp1.ipv4 }}/32
+        - {{ .ipv4 }}/32
       toPorts:
         - ports:
             - port: "123"
               protocol: UDP
+    {{- end }}
+    # The checks' HTTPS targets and Discord (gatus.fqdns), and every edge where the site checks FPLNET
     - toFQDNs:
-        - matchName: lippok.dev
-        - matchName: fplnet.net
-        - matchName: mail.lippok.eu
-        - matchName: discord.com
-        - matchName: vault.cloud.lippok.dev
+        {{- range .Values.gatus.fqdns }}
+        - matchName: {{ . }}
+        {{- end }}
+        {{- if .Values.gatus.fplnetChecks }}
         {{- range $name, $r := .Values.inventory.fplnet.routers }}
         {{- if $r.prefix }}
         - matchName: {{ replace "-" "." $name }}.fplnet.net
+        {{- end }}
         {{- end }}
         {{- end }}
       toPorts:
         - ports:
             - port: "443"
               protocol: TCP
+    {{- if has "mail.lippok.eu" .Values.gatus.fqdns }}
     - toFQDNs:
         - matchName: mail.lippok.eu
       toPorts:
@@ -71,4 +82,5 @@ spec:
               protocol: TCP
             - port: "993"
               protocol: TCP
+    {{- end }}
 {{- end }}

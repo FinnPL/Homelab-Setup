@@ -40,6 +40,8 @@ spec:
               value: "1"
             - name: STALE_AFTER
               value: {{ .Values.staleAfterSeconds | quote }}
+            - name: NTP
+              value: {{ hasKey (index .Values.inventory .Values.site).hosts "ntp1" | quote }}
           securityContext:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
@@ -69,6 +71,8 @@ spec:
           env:
             - name: GATUS_URL
               value: {{ .Values.gatusUrl | quote }}
+            - name: STATUS_ROWS
+              value: {{ required "statusRows: set them in values-<site>.yaml" .Values.statusRows | toJson | quote }}
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
           securityContext:

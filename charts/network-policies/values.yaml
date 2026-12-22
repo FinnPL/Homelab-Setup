@@ -3,5 +3,8 @@
 namespaces: []
 # Route backends behind the site's Gateway
 gatewayBackends: {}
+gatus:
+  fqdns: [discord.com]
+  fplnetChecks: false
 # Tailscale's Connector routes Athena (Vieta; at Minerva oob1-fbg1 does)
 tailscaleAthena: false

@@ -230,8 +230,12 @@
           "tcp": [443],
           "proxyPort": 8444
         },
-        "site-data.relay.lippok.dev": {
-          "address": "2a0c:b641:f92::80",
+        "site-data.vieta.relay.lippok.dev": {
+          "address": "2a0c:b641:f94:8000::80",
+          "tcp": [443]
+        },
+        "site-data.minerva.relay.lippok.dev": {
+          "address": "2a0c:b641:f95:8000::80",
           "tcp": [443]
         },
         "ntp1.aah1.fplnet.net": {

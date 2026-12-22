@@ -7,7 +7,7 @@
 }: let
   inherit (inventory) fplnet vieta;
   host = fplnet.routers.gw1-aah1;
-  services = fplnet.siteServices;
+  services = inventory.siteServicesAt "vieta";
   pairs = address: ports: map (port: "${address} . ${toString port}") ports;
   siteServices = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.tcp or [])) services);
   siteUdp = lib.concatLists (lib.mapAttrsToList (_: s: pairs s.address (s.udp or [])) services);

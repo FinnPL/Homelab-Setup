@@ -1,0 +1,6 @@
+site: minerva
+relay:
+  name: site-data.minerva.relay.lippok.dev
+statusRows:
+  - { label: DNS Minerva, name: DNS Minerva }
+  - { label: NAS Minerva, group: NAS }

@@ -1,1 +1,10 @@
 site: vieta
+relay:
+  name: site-data.vieta.relay.lippok.dev
+statusRows:
+  - { label: Website, name: Website }
+  - { label: Mail, group: Mail }
+  - { label: NAS, group: NAS }
+  - { label: Authentik, name: Authentik }
+  - { label: DNS Vieta, name: DNS Vieta }
+  - { label: NTP, name: NTP }

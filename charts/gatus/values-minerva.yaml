@@ -1,0 +1,63 @@
+site: minerva
+secretPath: minerva/apps/gatus
+
+gatus:
+  # No Postgres here: SQLite on a small local-path volume
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClassName: local-path
+  config:
+    storage:
+      type: sqlite
+      path: /data/data.db
+
+    endpoints:
+      - name: "DNS Minerva"
+        group: "DNS"
+        url: "{{ .Values.inventory.minerva.vlans.services.loadBalancerIPs.dns }}"
+        interval: 60s
+        dns:
+          query-name: "lippok.dev"
+          query-type: "A"
+        conditions:
+          - "[DNS_RCODE] == NOERROR"
+        alerts:
+          - type: discord
+            failure-threshold: 3
+            success-threshold: 2
+
+      - name: "Router Minerva"
+        group: "Routers"
+        url: "icmp://{{ .Values.inventory.minerva.unifiController }}"
+        interval: 60s
+        conditions:
+          - "[CONNECTED] == true"
+        alerts:
+          - type: discord
+            failure-threshold: 3
+            success-threshold: 2
+
+      - name: "FritzBox"
+        group: "Routers"
+        url: "icmp://{{ .Values.inventory.minerva.fritzbox }}"
+        interval: 60s
+        conditions:
+          - "[CONNECTED] == true"
+        alerts:
+          - type: discord
+            failure-threshold: 3
+            success-threshold: 2
+
+# Minerva's DNS does not know the Athena names (UniFi answers the zone), so the pings go by address
+hosts:
+  byAddress: true
+  checks:
+    pve: { group: "Servers", name: "Proxmox VE" }
+    nas: { group: "NAS", name: "Minerva NAS Ping" }
+    zeus: { group: "NAS", name: "Zeus NAS Ping" }
+    kvm: { group: "Servers", name: "JetKVM" }
+    gw1-fbg1: { group: "Servers", name: "gw1-fbg1" }
+    oob1-fbg1: { group: "Servers", name: "oob1-fbg1" }
+    cp1: { group: "K8s Nodes", name: "Talos Control Plane" }
+    w1: { group: "K8s Nodes", name: "Talos Worker" }

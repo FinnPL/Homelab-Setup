@@ -11,4 +11,4 @@ spec:
     name: letsencrypt-prod
     kind: ClusterIssuer
   dnsNames:
-    - "*.relay.lippok.dev"
+    - {{ .Values.relay.name | quote }}
