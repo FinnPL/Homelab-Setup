@@ -1,8 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import { IDENTITY } from "../lib/identity";
-
-const NB = "not built yet";
 ---
 
 <Base
@@ -73,8 +71,7 @@ const NB = "not built yet";
         <dl class="deflist" style="margin-top:22px">
           <dt>Snapshots</dt><dd>sanoid on <code>nas/backup</code>: 24 hourly, 30 daily, 6 monthly</dd>
           <dt>Scrub</dt><dd>Monthly</dd>
-          <dt>Apollo</dt><dd>rsync pull over SSH with a read-only DSM account: <span class="nb">{NB}</span></dd>
-          <dt>Vieta</dt><dd>syncoid pull: <span class="nb">{NB}</span></dd>
+          <dt>Apollo</dt><dd>rsync pull over SSH with a read-only DSM account, through the site link</dd>
           <dt>Monitoring</dt><dd>Per-disk ZFS errors, scrub results, snapshot ages, SCSI self-tests and HBA temperature</dd>
         </dl>
       </div>

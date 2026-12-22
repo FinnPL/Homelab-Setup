@@ -263,7 +263,7 @@ function nasPanel() {
       <dt>pool</dt><dd>${m?.nas_pool_online == null ? NO_DATA : m.nas_pool_online ? "nas, online" : "nas, not online"}</dd>
       <dt>layout</dt><dd>mirror, 2 × 8 TB SAS</dd>
       <dt>free</dt><dd>${m?.nas_free_bytes == null ? NO_DATA : tb(m.nas_free_bytes)}</dd>
-      <dt>pulls</dt><dd>${NB}</dd>
+      <dt>pulls</dt><dd>Apollo</dd>
     </dl></div>`;
 }
 
