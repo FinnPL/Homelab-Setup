@@ -1,4 +1,7 @@
 local-path-provisioner:
+  helperImage:
+    repository: docker.io/library/busybox
+    tag: 1.38.0
   storageClass:
     name: local-path
     create: true
