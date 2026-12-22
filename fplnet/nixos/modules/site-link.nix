@@ -39,16 +39,15 @@
 
   # The far end's addresses, routed into the link
   remotes = lib.unique (map (f:
-      if f.from == local
-      then f.dst
-      else f.src)
-    flows);
-  forward =
-    lib.concatMapStringsSep "\n" (f:
-      if f.from == local
-      then ''iifname "${uplink}" oifname "site-link" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept''
-      else ''iifname "site-link" oifname "${uplink}" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept'')
-    flows;
+    if f.from == local
+    then f.dst
+    else f.src)
+  flows);
+  forward = lib.concatMapStringsSep "\n" (f:
+    if f.from == local
+    then ''iifname "${uplink}" oifname "site-link" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept''
+    else ''iifname "site-link" oifname "${uplink}" ip saddr ${f.src} ip daddr ${f.dst} tcp dport ${toString f.dport} accept'')
+  flows;
 in {
   boot.kernel.sysctl."net.ipv4.conf.all.forwarding" = lib.mkDefault 1;
 
