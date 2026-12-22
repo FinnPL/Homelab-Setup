@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/name: site-data
 spec:
   accessModes: ["ReadWriteOnce"]
-  storageClassName: nfs-client
+  storageClassName: {{ required "storageClass: set it in values-<site>.yaml" .Values.storageClass }}
   resources:
     requests:
       storage: 16Mi
