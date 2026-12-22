@@ -7,19 +7,22 @@ const NB = "not built yet";
 
 <Base
   title={`Minerva | ${IDENTITY.shortName}`}
-  description="Minerva, the homelab site in Freiburg: a Proxmox box with a pull-only backup NAS."
+  description="Minerva, the homelab site in Freiburg: a Proxmox box with a Talos cluster, the second DNS site and a pull-only backup NAS."
   heading="Minerva"
-  tagline="A Proxmox box in Freiburg with a pull-only backup NAS."
+  tagline="A Proxmox box in Freiburg with a Talos cluster, the second DNS site and a pull-only backup NAS."
   parent={{ href: "/#sites", label: "Sites" }}
 >
   <a slot="head-aside" href="https://github.com/FinnPL/Homelab-Setup/tree/main/minerva">github.com/FinnPL/Homelab-Setup →</a>
 
   <div class="wrap" style="margin-bottom:44px">
     <dl class="livestrip" id="strip">
+      <div><dt>nodes</dt><dd data-k="nodes"></dd></div>
+      <div><dt>apps</dt><dd data-k="apps"></dd></div>
+      <div><dt>pods</dt><dd data-k="pods"></dd></div>
       <div><dt>nas pool</dt><dd data-k="pool"></dd></div>
       <div><dt>free</dt><dd data-k="free"></dd></div>
-      <div><dt>cluster</dt><dd><span class="nb">{NB}</span></dd></div>
-      <div><dt>backbone</dt><dd><span class="nb">{NB}</span></dd></div>
+      <div><dt>backbone</dt><dd data-k="bgp"></dd></div>
+      <div><dt>default via</dt><dd data-k="via"></dd></div>
     </dl>
   </div>
 
@@ -34,13 +37,13 @@ const NB = "not built yet";
     <div class="cols">
       <div class="label"><span class="eyebrow">Hardware</span></div>
       <dl class="deflist">
-        <dt>Location</dt><dd>Aachen, until the move to Freiburg</dd>
+        <dt>Location</dt><dd>Freiburg</dd>
         <dt>Board</dt><dd>Gigabyte B450 AORUS ELITE</dd>
         <dt>CPU</dt><dd>AMD Ryzen 5 5600GT</dd>
         <dt>Memory</dt><dd>32 GB</dd>
         <dt>HBA</dt><dd>Broadcom SAS3008 in IT mode, passed through to the NAS VM</dd>
         <dt>Pool disks</dt><dd>2 × 8 TB SAS, ZFS mirror</dd>
-        <dt>Out-of-band</dt><dd><span class="nb">{NB}</span></dd>
+        <dt>Out-of-band</dt><dd>JetKVM for the Proxmox host; oob1-fbg1, a Raspberry Pi, as the Tailscale entry for recovery</dd>
       </dl>
     </div>
   </section>
@@ -52,9 +55,11 @@ const NB = "not built yet";
         <thead><tr><th>machine</th><th>type</th><th>runs</th></tr></thead>
         <tbody>
           <tr><td class="mono">pve</td><td>host</td><td>Proxmox VE 9</td></tr>
+          <tr><td class="mono">oob1-fbg1</td><td>Pi</td><td>Out-of-band: Tailscale subnet router into the management VLAN</td></tr>
           <tr><td class="mono">nas</td><td>VM</td><td>NixOS, the ZFS pool, snapshots and exporters</td></tr>
-          <tr><td class="mono">gw1.fbg1</td><td>VM</td><td><span class="nb">{NB}</span></td></tr>
-          <tr><td class="mono">talos</td><td>VMs</td><td><span class="nb">{NB}</span></td></tr>
+          <tr><td class="mono">gw1.fbg1</td><td>VM</td><td>NixOS, the FPLNET gateway: iBGP to the edges, BGP with the cluster</td></tr>
+          <tr><td class="mono">talos-cp1</td><td>VM</td><td>Talos control plane</td></tr>
+          <tr><td class="mono">talos-w1</td><td>VM</td><td>Talos worker, node-local volumes</td></tr>
         </tbody>
       </table>
     </div>
@@ -80,9 +85,13 @@ const NB = "not built yet";
     <div class="cols">
       <div class="label"><span class="eyebrow">Network</span></div>
       <dl class="deflist">
-        <dt>IPv6</dt><dd><span class="mono">2a0c:b641:f95::/48</span> from <a href="https://fplnet.net/">AS218255</a>: <span class="nb">{NB}</span></dd>
-        <dt>Backbone</dt><dd>gw1.fbg1 to the edges: <span class="nb">{NB}</span></dd>
-        <dt>Site link</dt><dd>gw1.aah1 to gw1.fbg1: <span class="nb">{NB}</span></dd>
+        <dt>Gateway</dt><dd>UniFi behind the FritzBox, VLANs for management and services</dd>
+        <dt>Cluster</dt><dd>Cilium without kube-proxy, BGP to gw1.fbg1</dd>
+        <dt>IPv6</dt><dd><span class="mono">2a0c:b641:f95::/48</span> from <a href="https://fplnet.net/">AS218255</a>, via gw1.fbg1</dd>
+        <dt>Backbone</dt><dd>WireGuard with Rosenpass, iBGP and BFD to all three edges</dd>
+        <dt>Site link</dt><dd>WireGuard from gw1.fbg1 to gw1.aah1, management only: the NAS pulls from Apollo, Vieta's Prometheus reads Minerva's</dd>
+        <dt>DNS</dt><dd><a href="/dns">Blocky and Unbound</a>, the second site behind the anycast address</dd>
+        <dt>Monitoring</dt><dd>Its own Prometheus, Alertmanager and Gatus</dd>
       </dl>
     </div>
   </section>
@@ -92,9 +101,11 @@ const NB = "not built yet";
       <div class="label"><span class="eyebrow">Deployment</span></div>
       <dl class="deflist">
         <dt>Source</dt><dd><a href="https://github.com/FinnPL/Homelab-Setup/tree/main/minerva">Homelab-Setup/minerva</a></dd>
-        <dt>Infrastructure</dt><dd>Terraform creates the NAS VM and attaches the HBA</dd>
-        <dt>NAS</dt><dd>Its own NixOS flake, deployed with deploy-rs</dd>
-        <dt>CI</dt><dd><span class="nb">{NB}</span></dd>
+        <dt>Infrastructure</dt><dd>Terraform creates the gateway and Talos VMs; the NAS VM and its HBA have their own layer</dd>
+        <dt>Workloads</dt><dd>Its own ArgoCD, the same charts as Vieta with <code>values-minerva.yaml</code></dd>
+        <dt>Gateway</dt><dd>Deployed with the FPLNET routers by deploy-rs</dd>
+        <dt>NAS</dt><dd>Its own NixOS flake, deployed by hand with deploy-rs</dd>
+        <dt>CI</dt><dd>GitHub Actions plans on every PR and applies on merge</dd>
         <dt>Pipeline</dt><dd><a href="https://github.com/FinnPL/Homelab-Setup#how-a-change-ships">every workflow, from pull request to deploy</a></dd>
         <dt>Access</dt><dd>No static keys: SSH logins use Vault-signed certificates only</dd>
       </dl>
@@ -103,15 +114,28 @@ const NB = "not built yet";
 </Base>
 
 <script>
-  import { state, on, want, NO_DATA } from "../scripts/feed";
+  import { EDGES, EDGE_IDS, GATEWAY_PREFERENCE } from "../lib/net";
+  import { state, on, want, fresh, site, siteTried, NO_DATA } from "../scripts/feed";
 
   const box = document.getElementById("strip")!;
   const set = (k: string, v: string) => (box.querySelector(`[data-k="${k}"]`)!.innerHTML = v);
+  const up = (e: (typeof EDGE_IDS)[number]) => fresh(e)?.sessions.find((x) => x.name === "ibgp_gw1_fbg1")?.up;
   on(() => {
-    const m = state.site.ok ? state.site.data?.sites.minerva : undefined;
-    const none = state.site.tried ? NO_DATA : "";
+    const m = site("minerva");
+    const none = siteTried("minerva") ? NO_DATA : "";
+    set("nodes", m ? `${m.nodes_ready}/${m.nodes} <small>ready</small>` : none);
+    set("apps", m ? `${m.apps_synced}/${m.apps} <small>synced</small>` : none);
+    set("pods", m ? String(m.pods_running) : none);
     set("pool", m?.nas_pool_online == null ? none : m.nas_pool_online ? '<span class="dot"></span>online' : '<span class="dot down"></span>not online');
     set("free", m?.nas_free_bytes == null ? none : `${(m.nas_free_bytes / 1e12).toFixed(2)} <small>TB</small>`);
+
+    const seen = EDGE_IDS.filter((e) => fresh(e));
+    const edgesNone = EDGE_IDS.some((e) => state.edges[e].tried) ? NO_DATA : "";
+    set("bgp", seen.length ? `${seen.filter(up).length}/${EDGE_IDS.length} <small>edges</small>` : edgesNone);
+    const via = GATEWAY_PREFERENCE.find(up);
+    const rtt = via ? fresh(via)?.links.find((l) => l.target === "gw1.fbg1")?.rtt_ms : undefined;
+    set("via", via ? `${EDGES[via].name}${rtt != null ? ` <small>${rtt.toFixed(1)} ms</small>` : ""}` : seen.length ? NO_DATA : edgesNone);
   });
   want("site", 15_000);
+  want("edges", 5_000);
 </script>

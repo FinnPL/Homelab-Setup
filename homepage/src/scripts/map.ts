@@ -1,7 +1,7 @@
 // The live network map on the home page. Everything it shows comes from the edges' live.json and
-// the sites' site.json; parts that do not exist yet are drawn dashed and say so.
-import { EDGES, EDGE_IDS, GW1_AAH1_PREFERENCE, isBackboneIface, isNeighbourSession, networkOf, lgSummary, lgSession, type EdgeId } from "../lib/net";
-import { state, on, want, fresh, sessionTotals, uplinkTotals, fmtRate, fmtNum, esc, NB, NO_DATA, type Live } from "./feed";
+// each site's site.json; parts that do not exist yet are drawn dashed and say so.
+import { EDGES, EDGE_IDS, GATEWAY_PREFERENCE, isBackboneIface, isNeighbourSession, networkOf, lgSummary, lgSession, type EdgeId, type SiteId } from "../lib/net";
+import { on, want, fresh, site, sessionTotals, uplinkTotals, fmtRate, fmtNum, esc, NB, NO_DATA, type Live } from "./feed";
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = (id: string) => document.getElementById(id)!;
@@ -19,9 +19,9 @@ const NODES: Record<NodeId, { x: number; y: number; kind: string; name: string; 
   dus1: { x: 500, y: 170, kind: "edge", name: EDGES.dus1.name, sub: EDGES.dus1.city },
   fra1: { x: 830, y: 170, kind: "edge", name: EDGES.fra1.name, sub: EDGES.fra1.city },
   aah1: { x: 300, y: 455, kind: "gateway", name: "gw1.aah1", sub: "Aachen" },
-  fbg1: { x: 700, y: 455, kind: "gateway", name: "gw1.fbg1", sub: "Freiburg", planned: true },
+  fbg1: { x: 700, y: 455, kind: "gateway", name: "gw1.fbg1", sub: "Freiburg" },
   vk8s: { x: 300, y: 570, kind: "cluster", name: "k8s", sub: "" },
-  mk8s: { x: 625, y: 570, kind: "cluster", name: "k8s", sub: "", planned: true },
+  mk8s: { x: 625, y: 570, kind: "cluster", name: "k8s", sub: "" },
   nas: { x: 785, y: 570, kind: "nas", name: "nas", sub: "ZFS" },
 };
 
@@ -36,11 +36,12 @@ const LINKS: Link[] = [
   { a: "dus1", b: "fra1" },
   { a: "ams1", b: "fra1", d: "M170,170 C300,95 700,95 830,170", at: 0.22 },
   ...EDGE_IDS.map((e): Link => ({ a: e, b: "aah1", d: curve(e, "aah1"), at: 0.27 })),
-  ...EDGE_IDS.map((e): Link => ({ a: e, b: "fbg1", d: curve(e, "fbg1"), at: 0.27, planned: true })),
-  { a: "aah1", b: "fbg1", planned: true },
+  ...EDGE_IDS.map((e): Link => ({ a: e, b: "fbg1", d: curve(e, "fbg1"), at: 0.27 })),
+  // Management only, and no live state: the edges cannot see it
+  { a: "aah1", b: "fbg1", label: "site link", local: true },
   { a: "aah1", b: "vk8s", label: "eBGP", local: true },
-  { a: "fbg1", b: "mk8s", local: true, planned: true },
-  { a: "fbg1", b: "nas", local: true, planned: true },
+  { a: "fbg1", b: "mk8s", label: "eBGP", local: true },
+  { a: "fbg1", b: "nas", local: true },
 ];
 const linkId = (l: Link) => l.a + "-" + l.b;
 const isEdge = (id: string): id is EdgeId => id in EDGES;
@@ -167,12 +168,20 @@ const edgeUplinks = (s: Live) => s.interfaces.filter((i) => !isBackboneIface(i.n
 const sum = (xs: { rx_bps: number; tx_bps: number }[]) => xs.reduce((a, i) => ({ rx: a.rx + i.rx_bps, tx: a.tx + i.tx_bps }), { rx: 0, tx: 0 });
 const mbit = (v: number) => (v / 1e6).toFixed(v < 1e7 ? 2 : 1);
 
-function gatewayDefault() {
-  return GW1_AAH1_PREFERENCE.find((e) => sessionUp(e, "ibgp_gw1_aah1"));
+// Each site: its gateway, its cluster and where it is
+type Gateway = "aah1" | "fbg1";
+const SITES: Record<SiteId, { gateway: Gateway; cluster: NodeId; city: string; prefix: string }> = {
+  vieta: { gateway: "aah1", cluster: "vk8s", city: "Aachen", prefix: "2a0c:b641:f94::/48" },
+  minerva: { gateway: "fbg1", cluster: "mk8s", city: "Freiburg", prefix: "2a0c:b641:f95::/48" },
+};
+const siteOf = (id: NodeId) => (Object.keys(SITES) as SiteId[]).find((s) => SITES[s].gateway === id || SITES[s].cluster === id || (s === "minerva" && id === "nas"));
+const other = (g: Gateway): Gateway => (g === "aah1" ? "fbg1" : "aah1");
+
+function gatewayDefault(g: Gateway) {
+  return GATEWAY_PREFERENCE.find((e) => sessionUp(e, sessionFor(g)));
 }
 
-const vieta = () => (state.site.ok ? state.site.data?.sites.vieta : undefined);
-const minerva = () => (state.site.ok ? state.site.data?.sites.minerva : undefined);
+const minerva = () => site("minerva");
 const pct = (f: number) => (f * 100).toFixed(0) + " %";
 const tb = (b: number) => (b / 1e12).toFixed(2) + " TB";
 
@@ -218,14 +227,15 @@ function linkPanel(L: LinkEl) {
     <div class="grp2"><dl class="kv"><dt>traffic</dt><dd>${m.length ? fmtRate(L.rate) : NO_DATA}</dd></dl></div>`;
 }
 
-function vietaPanel() {
-  const v = vieta();
-  const via = gatewayDefault();
+function sitePanel(s: SiteId) {
+  const { gateway, city, prefix } = SITES[s];
+  const v = site(s);
+  const via = gatewayDefault(gateway);
   const rows = EDGE_IDS.map((e) => {
-    const r = measure(e, "aah1")[0];
-    return `<tr><td>${dot(sessionUp(e, "ibgp_gw1_aah1"))}${EDGES[e].name}</td><td class="num">${r ? ms(r.rtt) : ""}</td></tr>`;
+    const r = measure(e, gateway)[0];
+    return `<tr><td>${dot(sessionUp(e, sessionFor(gateway)))}${EDGES[e].name}</td><td class="num">${r ? ms(r.rtt) : ""}</td></tr>`;
   }).join("");
-  const site = v
+  const cluster = v
     ? `<dt>nodes</dt><dd>${v.nodes_ready}/${v.nodes} ready</dd>
        <dt>apps</dt><dd>${v.apps_synced}/${v.apps} synced, ${v.apps_healthy}/${v.apps} healthy</dd>
        <dt>pods</dt><dd>${v.pods_running} running</dd>
@@ -233,15 +243,15 @@ function vietaPanel() {
        <dt>memory</dt><dd>${pct(v.memory_used)}</dd>`
     : `<dt>cluster</dt><dd>${NO_DATA}</dd>`;
   return `
-    <h3>Vieta<a href="/vieta">site →</a></h3>
-    <div class="sub">Aachen, gw1.aah1</div>
+    <h3>${s[0].toUpperCase() + s.slice(1)}<a href="/${s}">site →</a></h3>
+    <div class="sub">${city}, ${NODES[gateway].name}</div>
     <div class="grp2"><dl class="kv">
-      <dt>prefix</dt><dd>2a0c:b641:f94::/48</dd>
+      <dt>prefix</dt><dd>${prefix}</dd>
       <dt>default via</dt><dd>${via ? EDGES[via].name : NO_DATA}</dd>
-      ${site}
+      ${cluster}
     </dl></div>
     <div class="grp2"><table><thead><tr><th>iBGP + BFD to</th><th class="num">rtt</th></tr></thead><tbody>${rows}
-      <tr><td>gw1.fbg1<br><span class="k">site link</span></td><td class="num">${NB}</td></tr></tbody></table></div>`;
+      <tr><td>${NODES[other(gateway)].name}<br><span class="k">site link, management only</span></td><td class="num"></td></tr></tbody></table></div>`;
 }
 
 function nasPanel() {
@@ -257,7 +267,7 @@ function nasPanel() {
     </dl></div>`;
 }
 
-const plannedPanel = (id: NodeId) => `<h3>${NODES[id].name}</h3><div class="sub">Minerva</div><p>${NB}</p>`;
+const plannedPanel = (id: NodeId) => `<h3>${NODES[id].name}</h3><p>${NB}</p>`;
 
 function renderSide(reset: boolean) {
   const box = $("side-scroll"), panel = box.parentElement!;
@@ -272,8 +282,8 @@ function renderSide(reset: boolean) {
   box.innerHTML = selected.link
     ? linkPanel(linkEls[selected.link])
     : id && isEdge(id) ? edgePanel(id)
-    : id === "aah1" || id === "vk8s" ? vietaPanel()
     : id === "nas" ? nasPanel()
+    : id && !NODES[id].planned && siteOf(id) ? sitePanel(siteOf(id)!)
     : plannedPanel(id!);
   box.scrollTop = keep;
   box.insertAdjacentHTML("afterbegin", `<button class="close" type="button" aria-label="Close">×</button>`);
@@ -294,25 +304,27 @@ function renderMap() {
     }
   }
 
-  // gw1.aah1 is seen from the edges' ends of its tunnels
-  {
-    const N = nodeEls.aah1;
+  for (const { gateway } of Object.values(SITES)) {
+    // A gateway is seen from the edges' ends of its tunnels
+    const N = nodeEls[gateway];
     let rx = 0, tx = 0, up = 0, seen = 0;
     for (const e of EDGE_IDS) {
       const s = fresh(e);
       if (!s) continue;
       seen++;
-      const i = s.interfaces.find((x) => x.name === "wg-gw1-aah1");
+      const i = s.interfaces.find((x) => x.name === ifaceFor(gateway));
       if (i) { rx += i.tx_bps; tx += i.rx_bps; }
-      if (sessionUp(e, "ibgp_gw1_aah1")) up++;
+      if (sessionUp(e, sessionFor(gateway))) up++;
     }
     N.rate.textContent = seen ? `↓ ${mbit(rx)}  ↑ ${mbit(tx)} Mbit/s` : "no data";
     N.third.textContent = seen ? `iBGP ${up}/${EDGE_IDS.length}` : "";
   }
 
-  const v = vieta();
-  nodeEls.vk8s.sub.textContent = v ? `${v.nodes_ready}/${v.nodes} nodes` : "";
-  nodeEls.vk8s.rate.textContent = v ? `${v.apps_synced}/${v.apps} apps synced` : "no data";
+  for (const [s, { cluster }] of Object.entries(SITES) as [SiteId, (typeof SITES)[SiteId]][]) {
+    const v = site(s);
+    nodeEls[cluster].sub.textContent = v ? `${v.nodes_ready}/${v.nodes} nodes` : "";
+    nodeEls[cluster].rate.textContent = v ? `${v.apps_synced}/${v.apps} apps synced` : "no data";
+  }
   const m = minerva();
   nodeEls.nas.rate.textContent =
     m?.nas_pool_online == null ? "no data"

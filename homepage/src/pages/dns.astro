@@ -25,7 +25,7 @@ import { IDENTITY } from "../lib/identity";
     <dl class="livestrip" id="dns-strip">
       <div><dt>anycast</dt><dd class="mono" style="font-size:.9rem">2a0c:b641:f92::53</dd></div>
       <div><dt>Vieta</dt><dd data-k="v"></dd></div>
-      <div><dt>Minerva</dt><dd><span class="nb">not built yet</span></dd></div>
+      <div><dt>Minerva</dt><dd data-k="m"></dd></div>
     </dl>
   </div>
 
@@ -44,8 +44,7 @@ import { IDENTITY } from "../lib/identity";
     <div class="cols">
       <div class="label"><span class="eyebrow">Anycast</span></div>
       <div>
-        <p>Vieta announces <span class="mono">2a0c:b641:f92::53</span> to gw1.aah1, and each edge announces <span class="mono">2a0c:b641:f92::/48</span> while a site holds the address. Over IPv4 the edges pass the TLS connection through to the site by its server name.</p>
-        <p class="dim small">Minerva's instance: not built yet.</p>
+        <p>Vieta and Minerva both run the resolver and announce <span class="mono">2a0c:b641:f92::53</span> to their gateways, gw1.aah1 and gw1.fbg1. Each edge announces <span class="mono">2a0c:b641:f92::/48</span> while a site holds the address, and sends queries to the site nearest to it. When one site withdraws the address, every edge falls back to the other. Over IPv4 the edges pass the TLS connection through to the site by its server name.</p>
       </div>
     </div>
   </section>
@@ -63,7 +62,8 @@ import { IDENTITY } from "../lib/identity";
 </Base>
 
 <script>
-  import { DNS_CHECK, STATUS_DATA } from "../lib/net";
+  import { DNS_CHECK } from "../lib/net";
+  import { fetchStatus } from "../scripts/status";
 
   // The canary name only resolves through Blocky; public DNS has no address for it.
   const check = document.getElementById("dns-check")!;
@@ -76,14 +76,14 @@ import { IDENTITY } from "../lib/identity";
       check.innerHTML = `<span class="dot"></span>This browser ${yes ? "uses" : "does not use"} lippok.dev DNS`;
     });
 
-  const v = document.querySelector('#dns-strip [data-k="v"]')!;
-  fetch(STATUS_DATA, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null)
-    .then((d) => {
-      const row = d?.rows?.find((x: { label: string }) => x.label === "DNS Vieta");
-      v.innerHTML = !row
+  // Each site's own Gatus check of its resolver
+  for (const [k, site, label] of [["v", "vieta", "DNS Vieta"], ["m", "minerva", "DNS Minerva"]] as const) {
+    const box = document.querySelector(`#dns-strip [data-k="${k}"]`)!;
+    fetchStatus(site).then((d) => {
+      const row = d?.rows?.find((x) => x.label === label);
+      box.innerHTML = !row
         ? '<span class="nb stale">no data</span>'
         : row.state === "ok" ? '<span class="dot"></span>answering' : '<span class="dot down"></span>not answering';
     });
+  }
 </script>

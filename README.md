@@ -103,13 +103,18 @@ Prefixes, peering and BGP communities on [fplnet.net](https://fplnet.net); live 
 - **Post-quantum backbone:** [Rosenpass](https://rosenpass.eu) gives every backbone tunnel a fresh preshared key every two minutes (Classic McEliece and Kyber).
 - **IPv4 by name or port:** each edge has one IPv4 address, so HAProxy routes TCP by SNI and UDP goes by port. IPv6 is routed by address.
 - **UDP over IPv4:** the edge DNATs the port into Tayga SIIT, which maps the client into the edge's `:64::/96`, so the backbone stays IPv6-only ([`site-nat.nix`](fplnet/nixos/modules/site-nat.nix)).
-- **Symmetric paths:** replies leave through the edge a connection came in on, and gw1-aah1 dials each edge from a fixed port, so the return path stays the same.
-- **Fallback:** the edges pass each other the site routes they have from gw1-aah1 at a lower preference, so an edge whose own tunnel is down still reaches Vieta through another edge.
-- **DNS relay:** Blocky filters, Unbound validates and forwards over DoT through a VPN, so the upstream resolver never sees who asked. The full path is on [lippok.dev/dns](https://lippok.dev/dns).
+- **Symmetric paths:** replies leave through the edge a connection came in on, and each site gateway dials each edge from a fixed port, so the return path stays the same.
+- **Fallback:** the edges pass each other the site routes they have from gw1-aah1 and gw1-fbg1 at a lower preference, so an edge whose own tunnel is down still reaches the site through another edge.
+- **DNS relay:** Blocky filters, Unbound validates and forwards over DoT through a VPN, so the upstream resolver never sees who asked. Vieta and Minerva both announce the anycast address; each edge prefers the site nearest to it and falls back to the other. The full path is on [lippok.dev/dns](https://lippok.dev/dns).
 
 ## Minerva
 
 Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/minerva)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/stack-minerva-dark.svg">
+  <img width="100%" alt="Minerva as layers: hardware, then the Terraform layers nas-infrastructure, 02-infrastructure and 03-services, then the apps its own ArgoCD deploys from charts/, grouped as GitOps, platform, security, network, observability and apps" src="docs/diagrams/stack-minerva-light.svg">
+</picture>
 
 - **Hardware:** one Proxmox box: Gigabyte B450 AORUS ELITE, Ryzen 5 5600GT, 32 GB, a Broadcom SAS3008 HBA in IT mode and two 8 TB SAS drives in a ZFS mirror.
 - **Cluster:** Talos VMs, its own ArgoCD, the same charts as Vieta with `values-minerva.yaml`. gw1-fbg1, a NixOS VM, joins it to the backbone.
@@ -117,7 +122,10 @@ Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/min
 - **Pull-only:** nothing writes to the NAS. It pulls from Apollo and snapshots with sanoid, out of reach of ransomware on any source.
 - **By hand:** the NAS is the one host deployed by hand (`minerva/nixos/deploy.sh`), and its SSH accepts two YubiKeys and nothing else.
 - **Own token:** the Proxmox token Terraform uses for the rest of the site has no rights on the NAS VM. `minerva/nas-infrastructure` mints a one-hour token over a YubiKey login and revokes it when it exits.
-- **Planned:** a PoE JetKVM with the ATX extension board.
+- **DNS:** the second resolver site: the same Blocky and Unbound as Vieta, announced on the site anycast address.
+- **Monitoring:** its own Prometheus, Alertmanager and Gatus, alerting to the same Discord channel. Vieta's Prometheus federates Minerva's `site:` series and NAS metrics over the site link.
+- **Site link:** a WireGuard tunnel between gw1-fbg1 and gw1-aah1 for management traffic only, each flow listed in [`site-link.nix`](fplnet/nixos/modules/site-link.nix): the NAS's pull from Apollo and Vieta's federation.
+- **Out-of-band:** a JetKVM on the Proxmox host, and oob1-fbg1, a Raspberry Pi that routes Tailscale into the management VLAN.
 
 ## Credentials
 

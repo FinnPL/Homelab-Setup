@@ -1,6 +1,6 @@
 // One feed for every page: each edge's live.json, the sites' site.json and this visitor's
 // Cloudflare trace. Pages ask for a source with want(); the shortest interval asked for wins.
-import { EDGE_IDS, liveUrl, SITE_DATA, isBackboneIface, type EdgeId } from "../lib/net";
+import { EDGE_IDS, liveUrl, SITE_IDS, siteDataUrl, isBackboneIface, type EdgeId, type SiteId } from "../lib/net";
 
 export type Live = {
   edge: string;
@@ -10,18 +10,16 @@ export type Live = {
   sessions: { name: string; kind: string; state: string; up: boolean; prefixes: number | null }[];
 };
 
-export type Site = {
-  generated: string;
-  source: string;
-  sites: {
-    vieta?: {
-      nodes: number; nodes_ready: number; pods_running: number;
-      cpu_used: number; memory_used: number;
-      apps: number; apps_synced: number; apps_healthy: number;
-    };
-    minerva?: { nas_pool_online?: number; nas_free_bytes?: number };
-  };
+// A site's cluster numbers; the NAS ones only where a site has a NAS.
+export type SiteFacts = {
+  nodes: number; nodes_ready: number; pods_running: number;
+  cpu_used: number; memory_used: number;
+  apps: number; apps_synced: number; apps_healthy: number;
+  nas_pool_online?: number; nas_free_bytes?: number;
 };
+
+// Each site's site.json carries only that site.
+export type Site = { generated: string; source: string; sites: Partial<Record<SiteId, SiteFacts>> };
 
 type Fresh<T> = { data: T | null; ok: boolean; stamp: unknown; changed: number; tried: boolean };
 
@@ -31,7 +29,7 @@ const STALE_MS = { edge: 15_000, site: 90_000 };
 
 export const state = {
   edges: Object.fromEntries(EDGE_IDS.map((e) => [e, { data: null, ok: false, stamp: null, changed: 0, tried: false }])) as Record<EdgeId, Fresh<Live>>,
-  site: { data: null, ok: false, stamp: null, changed: 0, tried: false } as Fresh<Site>,
+  sites: Object.fromEntries(SITE_IDS.map((s) => [s, { data: null, ok: false, stamp: null, changed: 0, tried: false }])) as Record<SiteId, Fresh<Site>>,
   trace: null as Record<string, string> | null,
 };
 
@@ -72,8 +70,12 @@ const sources = {
     );
   },
   site: async () => {
-    const d = await getJson<Site>(SITE_DATA);
-    settle(state.site, d, d?.generated, STALE_MS.site);
+    await Promise.all(
+      SITE_IDS.map(async (s) => {
+        const d = await getJson<Site>(siteDataUrl(s, "site.json"));
+        settle(state.sites[s], d, d?.generated, STALE_MS.site);
+      }),
+    );
   },
 };
 type Source = keyof typeof sources;
@@ -103,6 +105,10 @@ document.addEventListener("visibilitychange", () => {
 // ---- helpers shared by the pages
 
 export const fresh = (e: EdgeId) => (state.edges[e].ok ? state.edges[e].data : null);
+
+// A site's numbers while its file is fresh, and whether it was asked for yet
+export const site = (s: SiteId) => (state.sites[s].ok ? state.sites[s].data?.sites[s] : undefined);
+export const siteTried = (s: SiteId) => state.sites[s].tried;
 
 export function sessionTotals() {
   let up = 0, all = 0;
