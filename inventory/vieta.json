@@ -13,6 +13,7 @@
         "pki": { "k8s": "pki-k8s", "talos": "pki-talos" }
       },
       "unifiController": "10.10.0.1",
+      "prometheus": { "host": "db1", "federates": ["minerva"] },
       "vlans": {
         "athena": {
           "vlan": 20,

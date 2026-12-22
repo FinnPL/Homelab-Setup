@@ -3,6 +3,7 @@
     app.kubernetes.io/name: {{ . }}
 {{- end }}
 {{- if has "monitoring" .Values.namespaces }}
+{{- $site := index .Values.inventory .Values.site }}
 {{ include "np.namespaceApiserver" "monitoring" }}
 ---
 apiVersion: cilium.io/v2
@@ -16,6 +17,19 @@ spec:
       app.kubernetes.io/name: prometheus
   ingress:
     {{- include "np.fromGateway" (list 9090) | nindent 4 }}
+    {{- if $site.prometheus.nodePort }}
+    # The other site's Prometheus federating this one: over the site link, masqueraded by the gw1 here
+    {{- range $name, $host := $site.hosts }}
+    {{- if hasPrefix "gw1-" $name }}
+    - fromCIDR:
+        - {{ $host.ipv4 }}/32
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    {{- end }}
+    {{- end }}
+    {{- end }}
     - fromEndpoints:
         {{- include "np.monitoring" "grafana" | nindent 8 }}
         {{- include "np.monitoring" "prometheus" | nindent 8 }}
@@ -90,15 +104,29 @@ spec:
             - port: "9182"
               protocol: TCP
     {{- end }}
-    # Minerva NAS exporters
+    {{- with $site.hosts.nas }}
+    # The site's NAS exporters
     - toCIDR:
-        - {{ .Values.inventory.minerva.hosts.nas.ipv4 }}/32
+        - {{ .ipv4 }}/32
       toPorts:
         - ports:
-            - port: "9100"
+            {{- range .exporters }}
+            - port: "{{ . }}"
               protocol: TCP
-            - port: "9633"
+            {{- end }}
+    {{- end }}
+    {{- with $site.prometheus }}
+    {{- range .federates }}
+    {{- $far := index $.Values.inventory . }}
+    # {{ . }}'s Prometheus, federated over the site link
+    - toCIDR:
+        - {{ (index $far.hosts $far.prometheus.host).ipv4 }}/32
+      toPorts:
+        - ports:
+            - port: "{{ $far.prometheus.nodePort }}"
               protocol: TCP
+    {{- end }}
+    {{- end }}
     {{- if eq .Values.site "vieta" }}
     # FPLNET router exporters on their loopbacks (additional scrape configs)
     - toCIDR:
