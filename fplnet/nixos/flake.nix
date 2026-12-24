@@ -2,7 +2,7 @@
   description = "NixOS configurations for the AS218255 (FPLNET) routers";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     disko = {
       url = "github:nix-community/disko";
