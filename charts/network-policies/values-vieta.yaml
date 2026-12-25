@@ -56,6 +56,11 @@ gatewayBackends:
     labels:
       app.kubernetes.io/name: it-tools
     port: 8080
+  gatus:
+    namespace: gatus
+    labels:
+      app.kubernetes.io/name: gatus
+    port: 8080
   apollo:
     namespace: gateway
     labels:
