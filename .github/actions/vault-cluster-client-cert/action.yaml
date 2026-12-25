@@ -1,12 +1,15 @@
 name: "Vault cluster client certificate"
-description: "Mint a short-lived Vieta Talos or Kubernetes API client certificate from Vault pki-talos / pki-k8s"
+description: "Mint a short-lived Talos or Kubernetes API client certificate from the site's Vault PKI mount (inventory/<site>.json cluster.pki)"
 
 inputs:
   vault-addr:
     description: "Vault server URL"
     default: "https://vault.cloud.lippok.dev"
+  site:
+    description: "Site whose cluster the certificate is for (vieta, minerva); needs the repo checked out"
+    required: true
   api:
-    description: "talos (pki-talos: os:admin / os:reader) or k8s (pki-k8s: homelab:admins / homelab:readers)"
+    description: "talos (os:admin / os:reader) or k8s (homelab:admins / homelab:readers)"
     required: true
   role:
     description: "admin or reader"
@@ -25,6 +28,7 @@ runs:
       shell: bash
       env:
         VAULT_ADDR: ${{ inputs.vault-addr }}
+        SITE: ${{ inputs.site }}
         API: ${{ inputs.api }}
         ROLE: ${{ inputs.role }}
         TTL: ${{ inputs.ttl }}
@@ -39,8 +43,13 @@ runs:
             exit 1
             ;;
         esac
-        if [ -z "$ROLE" ]; then
-          echo "::error::role is required (composite actions do not enforce required inputs)"
+        if [ -z "$SITE" ] || [ -z "$ROLE" ]; then
+          echo "::error::site and role are required (composite actions do not enforce required inputs)"
+          exit 1
+        fi
+        if ! mount=$(jq -er --arg site "$SITE" --arg api "$API" '.inventory[$site].cluster.pki[$api]' \
+          "${GITHUB_WORKSPACE}/inventory/${SITE}.json"); then
+          echo "::error::inventory/${SITE}.json names no cluster.pki.${API} mount"
           exit 1
         fi
         if [ -z "$OUT_DIR" ] && [ "$API" != k8s ]; then
@@ -53,10 +62,10 @@ runs:
           | curl -sS -f -X PUT \
               -H "X-Vault-Token: ${VAULT_TOKEN}" \
               --data-binary @- \
-              "${VAULT_ADDR}/v1/pki-${API}/issue/${ROLE}")
+              "${VAULT_ADDR}/v1/${mount}/issue/${ROLE}")
 
         if ! cert=$(jq -er '.data.certificate' <<< "$issued") || ! key=$(jq -er '.data.private_key' <<< "$issued"); then
-          echo "::error::Vault did not issue a certificate for pki-${API} role $ROLE"
+          echo "::error::Vault did not issue a certificate for ${mount} role $ROLE"
           exit 1
         fi
 

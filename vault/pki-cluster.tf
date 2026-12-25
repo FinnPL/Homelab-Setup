@@ -1,6 +1,7 @@
 # Short-lived client certificates for the Vieta and Minerva clusters.
 locals {
-  vieta_cluster = jsondecode(file("${path.module}/../inventory/vieta.json")).inventory.vieta.cluster
+  vieta_cluster   = jsondecode(file("${path.module}/../inventory/vieta.json")).inventory.vieta.cluster
+  minerva_cluster = jsondecode(file("${path.module}/../inventory/minerva.json")).inventory.minerva.cluster
 
   cluster_pki = {
     talos = {
@@ -22,7 +23,7 @@ locals {
       }
     }
     minerva-talos = {
-      path        = "pki-minerva-talos"
+      path        = local.minerva_cluster.pki.talos
       description = "Minerva Talos API client CA (role from the certificate Organization)"
       common_name = "Minerva Talos client CA"
       groups = {
@@ -31,7 +32,7 @@ locals {
       }
     }
     minerva-k8s = {
-      path        = "pki-minerva-k8s"
+      path        = local.minerva_cluster.pki.k8s
       description = "Minerva Kubernetes API client CA (groups bound by 03-services RBAC)"
       common_name = "Minerva Kubernetes client CA"
       groups = {

@@ -1,7 +1,8 @@
 name: "Terraform: layer"
 
-# Reusable building block for the Vieta layers (vieta/01-network..vieta/03-services) and the state bucket.
-# Called only via workflow_call from vieta-deploy.yaml and state-bucket-deploy.yaml.
+# Reusable building block for the site layers (vieta-deploy.yaml, minerva-deploy.yaml) and the state bucket.
+# Called only via workflow_call. The site picks the GitHub environment, which the Vault roles and the
+# Tailscale identity are bound to, and the Vault PKI mounts in inventory/<site>.json.
 
 on:
   workflow_call:
@@ -10,8 +11,24 @@ on:
         description: "Layer directory, relative to the repo root (e.g. vieta/01-network)"
         required: true
         type: string
+      site:
+        description: "Site (vieta, minerva): GitHub environment and inventory/<site>.json"
+        required: true
+        type: string
+      vault_role:
+        description: "Vault jwt role on main; other refs use <vault_role>-plan"
+        required: true
+        type: string
+      vault_secrets:
+        description: "vault-action secrets the layer reads (kv path key | ENV ; ...). Empty: none"
+        type: string
+        default: ""
+      tailscale_client_id:
+        description: "Tailscale federated identity bound to the site's environment. Empty: stay off the tailnet"
+        type: string
+        default: ""
       needs_homelab:
-        description: "Reach the homelab (Tailscale + Node + unzip)"
+        description: "Vieta's Proxmox host tooling (Node, unzip/sshpass/xorriso, its pinned SSH host key)"
         type: boolean
         default: false
       needs_ansible:
@@ -40,7 +57,7 @@ jobs:
   terraform:
     name: "${{ inputs.layer }}"
     runs-on: ubuntu-latest
-    environment: vieta
+    environment: ${{ inputs.site }}
     concurrency:
       group: ${{ github.event_name == 'pull_request' && format('terraform-{0}-pr-{1}', inputs.layer, github.event.pull_request.number) || format('terraform-{0}', inputs.layer) }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -67,29 +84,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Read secrets from Vault
+        if: inputs.vault_secrets != ''
         uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
         with:
           url: https://vault.cloud.lippok.dev
           method: jwt
           path: github-actions
-          role: ${{ github.ref == 'refs/heads/main' && 'vieta-layers' || 'vieta-layers-plan' }}
+          role: ${{ github.ref == 'refs/heads/main' && inputs.vault_role || format('{0}-plan', inputs.vault_role) }}
           jwtGithubAudience: https://vault.cloud.lippok.dev
-          secrets: |
-            kv/data/cloudflare api-token | TF_VAR_cloudflare_api_token ;
-            kv/data/vieta/unifi api-key | TF_VAR_unifi_api_key ;
-            kv/data/vieta/protonvpn private-key | TF_VAR_protonvpn_private_key ;
-            kv/data/vieta/proxmox ssh-password | TF_VAR_proxmox_ssh_password ;
-            kv/data/vieta/nfs root-password | TF_VAR_nfs_root_password ;
-            kv/data/vieta/windows admin-password | TF_VAR_windows_admin_password ;
-            kv/data/vieta/windows apollo-password | TF_VAR_windows_apollo_password ;
-            kv/data/vieta/windows product-key | TF_VAR_windows_product_key
+          secrets: ${{ inputs.vault_secrets }}
 
       - name: Tailscale
-        if: inputs.needs_homelab
+        if: inputs.tailscale_client_id != ''
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
-          oauth-client-id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
-          audience: api.tailscale.com/${{ vars.TAILSCALE_CI_CLIENT_ID }}
+          oauth-client-id: ${{ inputs.tailscale_client_id }}
+          audience: api.tailscale.com/${{ inputs.tailscale_client_id }}
           tags: tag:ci
 
       - name: Setup Node.js
@@ -112,15 +122,16 @@ jobs:
       - name: Setup Terraform + AWS
         uses: ./.github/actions/tf-aws-setup
         with:
-          vault-role: ${{ github.ref == 'refs/heads/main' && 'vieta-layers' || 'vieta-layers-plan' }}
+          vault-role: ${{ github.ref == 'refs/heads/main' && inputs.vault_role || format('{0}-plan', inputs.vault_role) }}
           export-token: ${{ inputs.needs_ansible || inputs.needs_cluster_cert || inputs.upgrade_cluster }}
 
       # The Talos admin kubeconfig in 02's state stays as break-glass.
-      # Each role can only issue its own: admin under vieta-layers, reader under vieta-layers-plan.
+      # Each role can only issue its own: admin under <vault_role>, reader under <vault_role>-plan.
       - name: Mint Kubernetes client certificate
         if: inputs.needs_cluster_cert
         uses: ./.github/actions/vault-cluster-client-cert
         with:
+          site: ${{ inputs.site }}
           api: k8s
           role: ${{ github.ref == 'refs/heads/main' && 'admin' || 'reader' }}
 
@@ -128,6 +139,7 @@ jobs:
         if: env.UPGRADE_CLUSTER == 'true'
         uses: ./.github/actions/vault-cluster-client-cert
         with:
+          site: ${{ inputs.site }}
           api: talos
           role: admin
           ttl: 4h
@@ -137,6 +149,7 @@ jobs:
         if: env.UPGRADE_CLUSTER == 'true'
         uses: ./.github/actions/vault-cluster-client-cert
         with:
+          site: ${{ inputs.site }}
           api: k8s
           role: admin
           ttl: 4h
@@ -197,7 +210,7 @@ jobs:
           echo "$sum  $RUNNER_TEMP/bin/talosctl" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/bin/talosctl"
 
-          PATH="$RUNNER_TEMP/bin:$PATH" ./scripts/talos-upgrade.sh talos-versions.yaml
+          PATH="$RUNNER_TEMP/bin:$PATH" "$GITHUB_WORKSPACE/.github/scripts/talos-upgrade.sh" talos-versions.yaml
 
       - name: Terraform Plan
         id: plan

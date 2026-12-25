@@ -203,7 +203,7 @@ resource "vault_jwt_auth_backend_role" "minerva" {
 
   bound_claims = {
     repository       = var.github_repository
-    job_workflow_ref = "${var.github_repository}/.github/workflows/minerva-deploy.yaml@refs/heads/main"
+    job_workflow_ref = "${var.github_repository}/.github/workflows/_terraform-layer.yaml@refs/heads/main"
     environment      = "minerva"
   }
 
@@ -223,7 +223,7 @@ resource "vault_jwt_auth_backend_role" "minerva_plan" {
   bound_claims_type = "glob"
   bound_claims = {
     repository       = var.github_repository
-    job_workflow_ref = "${var.github_repository}/.github/workflows/minerva-deploy.yaml@*"
+    job_workflow_ref = "${var.github_repository}/.github/workflows/_terraform-layer.yaml@*"
     environment      = "minerva"
   }
 
