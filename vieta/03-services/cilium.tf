@@ -11,7 +11,11 @@ resource "helm_release" "cilium" {
       kubeProxyReplacement = "true"
       k8sServiceHost       = "127.0.0.1"
       k8sServicePort       = 7445
-      rollOutCiliumPods    = true
+      # Services are translated per packet for pods, not at their sockets: the Tailscale
+      # Connector forwards tailnet packets to LoadBalancer VIPs, and a forwarded packet never
+      # passes a socket. gatewayAPI forces this too; set here so it does not hang on that.
+      socketLB          = { hostNamespaceOnly = true }
+      rollOutCiliumPods = true
       updateStrategy = {
         rollingUpdate = { maxUnavailable = 1 }
       }

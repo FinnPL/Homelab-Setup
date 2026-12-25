@@ -13,6 +13,11 @@ resource "helm_release" "cilium" {
       k8sServiceHost       = "127.0.0.1"
       k8sServicePort       = 7445
 
+      # Services are translated per packet for pods, not at their sockets: the Tailscale
+      # Connector forwards tailnet packets to LoadBalancer VIPs (DNS on 10.0.3.201), and a
+      # forwarded packet never passes a socket, so it would leave untranslated and be denied.
+      socketLB = { hostNamespaceOnly = true }
+
       rollOutCiliumPods = true
 
       # Agent and operator metrics for Prometheus
