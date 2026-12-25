@@ -34,4 +34,7 @@ jobs:
     secrets: inherit
     with:
       layer: state-bucket
+      # Runs as a Vieta layer; it reads no kv secrets and stays off the tailnet.
+      site: vieta
+      vault_role: vieta-layers
       apply: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || false }}

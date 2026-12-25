@@ -18,6 +18,7 @@ on:
       - "inventory/trust/vault_user_ca.pub"
       - ".github/workflows/vieta-deploy.yaml"
       - ".github/workflows/_terraform-layer.yaml"
+      - ".github/scripts/talos-upgrade.sh"
   pull_request:
     paths:
       - "vieta/01-network/**"
@@ -28,6 +29,7 @@ on:
       - "inventory/trust/vault_user_ca.pub"
       - ".github/workflows/vieta-deploy.yaml"
       - ".github/workflows/_terraform-layer.yaml"
+      - ".github/scripts/talos-upgrade.sh"
   # The talos provider renews its own client certificate and the admin kubeconfig only when
   # the infra layer runs in their final month, so make sure it runs at least monthly.
   schedule:
@@ -79,6 +81,7 @@ jobs:
               - 'inventory/fplnet.json'
               - 'inventory/vieta.json'
               - 'inventory/trust/vault_user_ca.pub'
+              - '.github/scripts/talos-upgrade.sh'
             services:
               - 'vieta/03-services/**'
               - 'inventory/fplnet.json'
@@ -93,6 +96,13 @@ jobs:
     secrets: inherit
     with:
       layer: vieta/01-network
+      site: vieta
+      vault_role: vieta-layers
+      vault_secrets: |
+        kv/data/cloudflare api-token | TF_VAR_cloudflare_api_token ;
+        kv/data/vieta/unifi api-key | TF_VAR_unifi_api_key ;
+        kv/data/vieta/protonvpn private-key | TF_VAR_protonvpn_private_key
+      tailscale_client_id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
       needs_homelab: true
       apply: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || false }}
 
@@ -110,6 +120,15 @@ jobs:
     secrets: inherit
     with:
       layer: vieta/02-infrastructure
+      site: vieta
+      vault_role: vieta-layers
+      vault_secrets: |
+        kv/data/vieta/proxmox ssh-password | TF_VAR_proxmox_ssh_password ;
+        kv/data/vieta/nfs root-password | TF_VAR_nfs_root_password ;
+        kv/data/vieta/windows admin-password | TF_VAR_windows_admin_password ;
+        kv/data/vieta/windows apollo-password | TF_VAR_windows_apollo_password ;
+        kv/data/vieta/windows product-key | TF_VAR_windows_product_key
+      tailscale_client_id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
       needs_homelab: true
       needs_ansible: true
       upgrade_cluster: true
@@ -128,6 +147,10 @@ jobs:
     secrets: inherit
     with:
       layer: vieta/03-services
+      site: vieta
+      vault_role: vieta-layers
+      vault_secrets: kv/data/cloudflare api-token | TF_VAR_cloudflare_api_token
+      tailscale_client_id: ${{ vars.TAILSCALE_CI_CLIENT_ID }}
       needs_homelab: true
       needs_cluster_cert: true
       apply: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || false }}

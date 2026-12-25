@@ -4,6 +4,12 @@ output "kubeconfig" {
   sensitive   = true
 }
 
+output "talosconfig" {
+  description = "Talos client configuration for talosctl"
+  value       = data.talos_client_configuration.this.talos_config
+  sensitive   = true
+}
+
 output "kubernetes_ca_certificate" {
   description = "Kubernetes API CA (PEM), published as inventory/trust/minerva-k8s-ca.crt"
   value       = nonsensitive(base64decode(talos_machine_secrets.this.machine_secrets.certs.k8s.cert))

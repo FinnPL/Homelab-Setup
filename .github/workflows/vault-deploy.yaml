@@ -8,6 +8,7 @@ on:
       - "vault/**"
       - "inventory/fplnet.json"
       - "inventory/vieta.json"
+      - "inventory/minerva.json"
       - ".github/workflows/vault-deploy.yaml"
   workflow_dispatch:
     inputs:

@@ -201,10 +201,9 @@ resource "vault_jwt_auth_backend_role" "minerva" {
   user_claim      = "job_workflow_ref"
   bound_audiences = [var.vault_address]
 
-  # Both workflows while #1165 moves Minerva onto _terraform-layer.yaml; #1165 then narrows this to it
   bound_claims = {
     repository       = var.github_repository
-    job_workflow_ref = "${var.github_repository}/.github/workflows/minerva-deploy.yaml@refs/heads/main,${var.github_repository}/.github/workflows/_terraform-layer.yaml@refs/heads/main"
+    job_workflow_ref = "${var.github_repository}/.github/workflows/_terraform-layer.yaml@refs/heads/main"
     environment      = "minerva"
   }
 
@@ -222,10 +221,9 @@ resource "vault_jwt_auth_backend_role" "minerva_plan" {
   bound_audiences = [var.vault_address]
 
   bound_claims_type = "glob"
-  # Both workflows while #1165 moves Minerva onto _terraform-layer.yaml; #1165 then narrows this to it
   bound_claims = {
     repository       = var.github_repository
-    job_workflow_ref = "${var.github_repository}/.github/workflows/minerva-deploy.yaml@*,${var.github_repository}/.github/workflows/_terraform-layer.yaml@*"
+    job_workflow_ref = "${var.github_repository}/.github/workflows/_terraform-layer.yaml@*"
     environment      = "minerva"
   }
 
