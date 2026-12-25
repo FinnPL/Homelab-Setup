@@ -3,7 +3,7 @@
   "uid": "homelab-ntp1",
   "description": "",
   "tags": [
-    "homelab",
+    "vieta",
     "ntp",
     "gpsdo"
   ],
@@ -28,7 +28,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^Vieta Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -2349,7 +2349,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(chrony_server_rx_timestamps_total{job=\"ntp1-node\", source=\"hardware\"}[1h]) / increase(chrony_server_ntp_packets_received_total{job=\"ntp1-node\"}[1h])",
+          "expr": "increase(chrony_server_rx_timestamps_total{job=\"ntp1-node\", source=\"hardware\"}[1h]) / ignoring (source) increase(chrony_server_ntp_packets_received_total{job=\"ntp1-node\"}[1h])",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -3072,6 +3072,92 @@
         "w": 12,
         "h": 8
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }

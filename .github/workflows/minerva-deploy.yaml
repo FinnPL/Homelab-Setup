@@ -9,6 +9,7 @@ on:
       - "minerva/02-infrastructure/**"
       - "minerva/03-services/**"
       - "inventory/minerva.json"
+      - "inventory/vieta.json"
       - "inventory/trust/admin-keys.pub"
       - ".github/workflows/minerva-deploy.yaml"
   pull_request:
@@ -16,6 +17,7 @@ on:
       - "minerva/02-infrastructure/**"
       - "minerva/03-services/**"
       - "inventory/minerva.json"
+      - "inventory/vieta.json"
       - "inventory/trust/admin-keys.pub"
       - ".github/workflows/minerva-deploy.yaml"
   workflow_dispatch:

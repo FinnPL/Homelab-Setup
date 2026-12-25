@@ -26,7 +26,7 @@
      Call as (dict "root" $ "via" (list "authentik" ...)), names from .Values.gatewayBackends. */}}
 {{- define "np.toGateway" -}}
 - toCIDR:
-    - {{ .root.Values.inventory.vieta.vlans.services.loadBalancerIPs.gateway }}/32
+    - {{ (index .root.Values.inventory .root.Values.site).vlans.services.loadBalancerIPs.gateway }}/32
   toPorts:
     - ports:
         - port: "443"
@@ -115,5 +115,39 @@ spec:
 {{- end }}
 {{- range concat (sortAlpha $edges) (sortAlpha $gateways) }}
 - {{ . }}/128
+{{- end }}
+{{- end }}
+
+{{/* The other sites' NodePorts over the site link (fplnet/nixos/modules/site-link.nix), which admits every node of
+     this site. Call as (dict "root" $ "services" (list "prometheus" ...)). */}}
+{{- define "np.toSiteLink" -}}
+{{- $self := .root.Values.site }}
+{{- range $name, $far := .root.Values.inventory }}
+{{- if and (ne $name $self) (ne $name "fplnet") }}
+{{- range $svc := $.services }}
+{{- $s := index $far $svc | default dict }}
+{{- if $s.nodePort }}
+- toCIDR:
+    - {{ (index $far.hosts $s.host).ipv4 }}/32
+  toPorts:
+    - ports:
+        - port: "{{ $s.nodePort }}"
+          protocol: TCP
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/* The site's FPLNET gateway as a /32: the gw1 router whose uplink is in the site's Athena (as vieta/01-network/static_hosts.tf
+     finds them). The site link masquerades the other site's flows to it. The match is on the first three octets of the
+     Athena network, a /24 at both sites; another prefix length matches nothing, and the callers then render no rule. */}}
+{{- define "np.siteLinkGateway" -}}
+{{- $athena := (index .Values.inventory .Values.site).vlans.athena.network }}
+{{- $octets := regexReplaceAll "[0-9]+/24$" $athena "" }}
+{{- range $name, $r := .Values.inventory.fplnet.routers }}
+{{- if and (hasPrefix "gw1-" $name) (ne $octets $athena) (hasPrefix $octets $r.uplink.v4) }}
+- {{ first (splitList "/" $r.uplink.v4) }}/32
+{{- end }}
 {{- end }}
 {{- end }}

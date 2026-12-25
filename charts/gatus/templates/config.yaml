@@ -1,6 +1,7 @@
 {{- /* The subchart mounts this as its externalConfigMap. Generated checks go before the first hand-written check
      of their group, or at the end: FPLNET router pings in edge prefix order, then the gateways, then
-     fplnet.net per edge (fplnetChecks); the site's hosts by inventory name. A hand-written url containing a template is rendered with tpl. */}}
+     fplnet.net per edge (fplnetChecks); the site's hosts by inventory name; the other sites' Prometheus over the site link.
+     A hand-written url containing a template is rendered with tpl. */}}
 {{- $edges := dict }}
 {{- $gateways := list }}
 {{- range $name, $r := .Values.inventory.fplnet.routers }}
@@ -26,6 +27,12 @@
 {{- $c := default (dict "group" $v.defaultGroup "name" $name) (get $v.checks $name) }}
 {{- $check := merge (dict "name" $c.name "group" $c.group "url" (printf "icmp://%s" (ternary $h.ipv4 (default $h.ipv4 $h.dns) $v.byAddress))) (deepCopy $.Values.hostCheck) }}
 {{- $_ := set $generated $c.group (append (default (list) (get $generated $c.group)) $check) }}
+{{- end }}
+{{- end }}
+{{- range $name, $far := .Values.inventory }}
+{{- if and (ne $name $.Values.site) (ne $name "fplnet") $far.prometheus $far.prometheus.nodePort }}
+{{- $check := merge (dict "name" (printf "Prometheus %s" (title $name)) "url" (printf "http://%s:%v/-/healthy" (index $far.hosts $far.prometheus.host).ipv4 $far.prometheus.nodePort)) (deepCopy $.Values.siteLinkCheck) }}
+{{- $_ := set $generated $check.group (append (default (list) (get $generated $check.group)) $check) }}
 {{- end }}
 {{- end }}
 {{- $endpoints := list }}

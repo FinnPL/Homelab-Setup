@@ -1,0 +1,42 @@
+{{- /* Grafana reads every other site's Prometheus and Loki by their NodePorts over the site link
+       (fplnet/nixos/modules/site-link.nix).
+       The label is the Grafana sidecar's default (grafana_datasource: "1"), as on the chart's own datasource ConfigMap. */}}
+{{- $self := required "site: set it in values-<site>.yaml" .Values.site }}
+{{- if index .Values "kube-prometheus-stack" "grafana" "enabled" }}
+{{- $sources := list }}
+{{- range $name, $far := .Values.inventory }}
+{{- if and (ne $name $self) (ne $name "fplnet") }}
+{{- range $svc := list "prometheus" "loki" }}
+{{- $s := index $far $svc | default dict }}
+{{- if $s.nodePort }}
+{{- $sources = append $sources (dict "site" $name "svc" $svc "url" (printf "http://%s:%v" (index $far.hosts $s.host).ipv4 $s.nodePort)) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- with $sources }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-site-datasources
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    grafana_datasource: "1"
+data:
+  site-datasources.yaml: |-
+    apiVersion: 1
+    datasources:
+    {{- range . }}
+      - name: {{ printf "%s %s" (title .site) (title .svc) | quote }}
+        uid: {{ .svc }}-{{ .site }}
+        type: {{ .svc }}
+        access: proxy
+        url: {{ .url }}
+        isDefault: false
+        {{- if eq .svc "prometheus" }}
+        jsonData:
+          httpMethod: POST
+        {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}

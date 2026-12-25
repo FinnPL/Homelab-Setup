@@ -1,11 +1,13 @@
-# UniFi's activity logging (SIEM) LAN VIP
+{{- $site := index .Values.inventory (required "site: set it in values-<site>.yaml" .Values.site) }}
+{{- with $site.vlans.services.loadBalancerIPs.syslog }}
+# The site's syslog sources send here, whichever node receives it
 apiVersion: v1
 kind: Service
 metadata:
   name: alloy-syslog
-  namespace: {{ .Release.Namespace }}
+  namespace: {{ $.Release.Namespace }}
   annotations:
-    io.cilium/lb-ipam-ips: {{ .Values.inventory.vieta.vlans.services.loadBalancerIPs.syslog | quote }}
+    io.cilium/lb-ipam-ips: {{ . | quote }}
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Cluster
@@ -15,7 +17,12 @@ spec:
     app.kubernetes.io/name: alloy-agent
     app.kubernetes.io/instance: alloy
   ports:
-    - name: syslog-unifi
-      port: 5142
-      targetPort: 5142
-      protocol: UDP
+    {{- range (index $.Values "alloy-agent" "alloy" "extraPorts") }}
+    {{- if .syslogFormat }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .targetPort }}
+      protocol: {{ .protocol }}
+    {{- end }}
+    {{- end }}
+{{- end }}

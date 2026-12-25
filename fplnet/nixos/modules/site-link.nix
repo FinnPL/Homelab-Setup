@@ -5,7 +5,7 @@
   lib,
   ...
 }: let
-  inherit (inventory) fplnet vieta;
+  inherit (inventory) fplnet;
   port = 51840;
   uplink = fplnet.routers.${config.networking.hostName}.uplink.interface;
   local = config.fplnet.site;
@@ -28,14 +28,25 @@
         dport = 22;
       }
     ]
-    # A Prometheus federating another site
-    ++ map (site: {
-      from = "vieta";
-      src = host "vieta" vieta.prometheus.host;
-      dst = host site inventory.${site}.prometheus.host;
-      dport = inventory.${site}.prometheus.nodePort;
-    })
-    vieta.prometheus.federates;
+    # Grafana and Gatus reading the other site's Prometheus and Loki: from every Talos node, as they may run on any.
+    # One flow per node and NodePort
+    ++ lib.concatMap (from: let
+      to =
+        if from == "vieta"
+        then "minerva"
+        else "vieta";
+      far = inventory.${to};
+      nodes = lib.attrNames (lib.filterAttrs (_: h: h ? k8sNode) inventory.${from}.hosts);
+    in
+      lib.concatMap (node:
+        map (svc: {
+          inherit from;
+          src = host from node;
+          dst = host to far.${svc}.host;
+          dport = far.${svc}.nodePort;
+        }) (lib.filter (svc: far.${svc}.nodePort or null != null) ["prometheus" "loki"]))
+      nodes)
+    ["vieta" "minerva"];
 
   # The far end's addresses, routed into the link
   remotes = lib.unique (map (f:

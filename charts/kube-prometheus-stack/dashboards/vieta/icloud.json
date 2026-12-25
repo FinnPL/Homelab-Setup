@@ -3,7 +3,7 @@
   "uid": "homelab-icloud",
   "description": "",
   "tags": [
-    "homelab",
+    "vieta",
     "icloud"
   ],
   "schemaVersion": 42,
@@ -27,7 +27,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^Vieta Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -1109,6 +1109,92 @@
         "w": 8,
         "h": 8
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }

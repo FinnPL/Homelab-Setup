@@ -86,9 +86,9 @@ import { IDENTITY } from "../lib/identity";
         <dt>Cluster</dt><dd>Cilium without kube-proxy, BGP to gw1.fbg1</dd>
         <dt>IPv6</dt><dd><span class="mono">2a0c:b641:f95::/48</span> from <a href="https://fplnet.net/">AS218255</a>, via gw1.fbg1</dd>
         <dt>Backbone</dt><dd>WireGuard with Rosenpass, iBGP and BFD to all three edges</dd>
-        <dt>Site link</dt><dd>WireGuard from gw1.fbg1 to gw1.aah1, management only: the NAS pulls from Apollo, Vieta's Prometheus reads Minerva's</dd>
+        <dt>Site link</dt><dd>WireGuard from gw1.fbg1 to gw1.aah1, management only: the NAS pulls from Apollo, Vieta's Grafana reads Minerva's Prometheus and Loki, each Gatus checks the other site's Prometheus</dd>
         <dt>DNS</dt><dd><a href="/dns">Blocky and Unbound</a>, the second site behind the anycast address</dd>
-        <dt>Monitoring</dt><dd>Its own Prometheus, Alertmanager and Gatus</dd>
+        <dt>Monitoring</dt><dd>Its own Prometheus, Alertmanager, Loki and Gatus</dd>
       </dl>
     </div>
   </section>

@@ -123,8 +123,8 @@ Hardware, machines and backup state: [lippok.dev/minerva](https://lippok.dev/min
 - **By hand:** the NAS is the one host deployed by hand (`minerva/nixos/deploy.sh`), and its SSH accepts two YubiKeys and nothing else.
 - **Own token:** the Proxmox token Terraform uses for the rest of the site has no rights on the NAS VM. `minerva/nas-infrastructure` mints a one-hour token over a YubiKey login and revokes it when it exits.
 - **DNS:** the second resolver site: the same Blocky and Unbound as Vieta, announced on the site anycast address.
-- **Monitoring:** its own Prometheus, Alertmanager and Gatus, alerting to the same Discord channel. Vieta's Prometheus federates Minerva's `site:` series and NAS metrics over the site link.
-- **Site link:** a WireGuard tunnel between gw1-fbg1 and gw1-aah1 for management traffic only, each flow listed in [`site-link.nix`](fplnet/nixos/modules/site-link.nix): the NAS's pull from Apollo and Vieta's federation.
+- **Monitoring:** its own Prometheus, Alertmanager, Loki and Gatus, alerting to the same Discord channel. Vieta's Grafana has Minerva's Prometheus and Loki as data sources, and each site's Gatus checks the other site's Prometheus.
+- **Site link:** a WireGuard tunnel between gw1-fbg1 and gw1-aah1 for management traffic only, each flow listed in [`site-link.nix`](fplnet/nixos/modules/site-link.nix): the NAS's pull from Apollo, Vieta's Grafana reading Minerva's Prometheus and Loki.
 - **Out-of-band:** a JetKVM on the Proxmox host, and oob1-fbg1, a Raspberry Pi that routes Tailscale into the management VLAN.
 
 ## Credentials

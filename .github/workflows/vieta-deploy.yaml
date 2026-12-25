@@ -15,6 +15,7 @@ on:
       - "vieta/03-services/**"
       - "inventory/fplnet.json"
       - "inventory/vieta.json"
+      - "inventory/minerva.json"
       - "inventory/trust/vault_user_ca.pub"
       - ".github/workflows/vieta-deploy.yaml"
       - ".github/workflows/_terraform-layer.yaml"
@@ -25,6 +26,7 @@ on:
       - "vieta/03-services/**"
       - "inventory/fplnet.json"
       - "inventory/vieta.json"
+      - "inventory/minerva.json"
       - "inventory/trust/vault_user_ca.pub"
       - ".github/workflows/vieta-deploy.yaml"
       - ".github/workflows/_terraform-layer.yaml"
@@ -78,11 +80,13 @@ jobs:
               - 'vieta/02-infrastructure/**'
               - 'inventory/fplnet.json'
               - 'inventory/vieta.json'
+              - 'inventory/minerva.json'
               - 'inventory/trust/vault_user_ca.pub'
             services:
               - 'vieta/03-services/**'
               - 'inventory/fplnet.json'
               - 'inventory/vieta.json'
+              - 'inventory/minerva.json'
 
   deploy-network:
     needs: changes

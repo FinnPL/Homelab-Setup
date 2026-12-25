@@ -99,6 +99,16 @@ hosts:
   byAddress: false
   checks: {}
 
+siteLinkCheck:
+  group: "Kubernetes"
+  interval: 60s
+  conditions:
+    - "[STATUS] == 200"
+  alerts:
+    - type: discord
+      failure-threshold: 3
+      success-threshold: 2
+
 hostCheck:
   interval: 60s
   conditions:

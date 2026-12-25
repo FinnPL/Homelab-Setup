@@ -670,7 +670,7 @@ STACKS = {"vieta": [
      ["Intel NUC (Proxmox)", "3 × Raspberry Pi 4", "UCG Ultra", "USW Flex 2.5G", "USW Ultra", "JetKVM"]),
 ], "minerva": [
     ("minerva/03-services", "terraform + helm",
-     ["Cilium", "cert-manager", "External Secrets", "Prometheus Operator CRDs", "ArgoCD"]),
+     ["Cilium", "Gateway API", "cert-manager", "External Secrets", "Prometheus Operator CRDs", "ArgoCD"]),
     ("minerva/02-infrastructure", "terraform",
      ["Talos control plane (VM)", "Talos worker (VM)", "gw1-fbg1 (VM)"]),
     ("minerva/nas-infrastructure", "terraform, YubiKey only",

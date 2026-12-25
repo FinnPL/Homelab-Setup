@@ -3,7 +3,7 @@
   "uid": "homelab-security",
   "description": "",
   "tags": [
-    "homelab",
+    "clusters",
     "security"
   ],
   "schemaVersion": 42,
@@ -17,6 +17,32 @@
   "templating": {
     "list": [
       {
+        "name": "site",
+        "label": "Site",
+        "type": "custom",
+        "query": "Vieta,Minerva",
+        "current": {
+          "text": "Vieta",
+          "value": "Vieta"
+        },
+        "options": [
+          {
+            "text": "Vieta",
+            "value": "Vieta",
+            "selected": true
+          },
+          {
+            "text": "Minerva",
+            "value": "Minerva",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
         "name": "datasource",
         "type": "datasource",
         "query": "prometheus",
@@ -24,7 +50,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^${site} Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -37,7 +63,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^${site} Loki$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -111,7 +137,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(increase(tetragon_events_total{type=\"PROCESS_EXEC\"}[24h]))",
+          "expr": "sum(increase(tetragon_events_total{event_type=\"PROCESS_EXEC\"}[24h]))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -176,7 +202,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count(count by (binary) (increase(tetragon_events_total{type=\"PROCESS_EXEC\"}[24h]) > 0))",
+          "expr": "count(count by (binary) (increase(tetragon_events_total{event_type=\"PROCESS_EXEC\"}[24h]) > 0))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -385,7 +411,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(topk(8, sum by (exported_namespace) (rate(tetragon_events_total{type=\"PROCESS_EXEC\"}[$__rate_interval]))), \"exported_namespace\", \"host\", \"exported_namespace\", \"\")",
+          "expr": "label_replace(topk(8, sum by (exported_namespace) (rate(tetragon_events_total{event_type=\"PROCESS_EXEC\"}[$__rate_interval]))), \"exported_namespace\", \"host\", \"exported_namespace\", \"\")",
           "legendFormat": "{{exported_namespace}}",
           "refId": "A",
           "instant": false,
@@ -472,7 +498,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "label_replace(topk(25, sum by (exported_namespace, workload, binary) (round(increase(tetragon_events_total{type=\"PROCESS_EXEC\"}[24h]))) > 0), \"exported_namespace\", \"host\", \"exported_namespace\", \"\")",
+          "expr": "label_replace(topk(25, sum by (exported_namespace, workload, binary) (round(increase(tetragon_events_total{event_type=\"PROCESS_EXEC\"}[24h]))) > 0), \"exported_namespace\", \"host\", \"exported_namespace\", \"\")",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -540,7 +566,7 @@
     {
       "type": "stat",
       "title": "Policy drops from the internet (24h)",
-      "description": "",
+      "description": "Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -587,7 +613,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(increase(hubble_drop_total{reason=\"POLICY_DENIED\", source=\"world\"}[24h])) or vector(0)",
+          "expr": "sum(increase(hubble_drop_total{reason=\"POLICY_DENIED\", source=~\"reserved:world.*\"}[24h])) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -605,7 +631,7 @@
     {
       "type": "timeseries",
       "title": "Policy drops from the internet, by destination",
-      "description": "",
+      "description": "Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -663,7 +689,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (destination) (rate(hubble_drop_total{reason=\"POLICY_DENIED\", source=\"world\"}[$__rate_interval]))",
+          "expr": "sum by (destination) (rate(hubble_drop_total{reason=\"POLICY_DENIED\", source=~\"reserved:world.*\"}[$__rate_interval]))",
           "legendFormat": "{{destination}}",
           "refId": "A",
           "instant": false,
@@ -834,7 +860,7 @@
     },
     {
       "type": "row",
-      "title": "Logins",
+      "title": "Logins at Vieta",
       "collapsed": false,
       "panels": [],
       "id": 15,
@@ -851,7 +877,7 @@
       "description": "",
       "datasource": {
         "type": "loki",
-        "uid": "${loki}"
+        "uid": "loki"
       },
       "options": {
         "showTime": true,
@@ -865,7 +891,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "${loki}"
+            "uid": "loki"
           },
           "expr": "{job=\"proxmox-syslog\"} |~ \"(?i)authentication fail\"",
           "legendFormat": "",
@@ -887,7 +913,7 @@
       "description": "",
       "datasource": {
         "type": "prometheus",
-        "uid": "${datasource}"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -940,7 +966,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "${datasource}"
+            "uid": "prometheus"
           },
           "expr": "sum by (status) (rate(django_http_responses_total_by_status_total{namespace=\"authentik\"}[$__rate_interval]))",
           "legendFormat": "{{status}}",
@@ -956,6 +982,92 @@
         "w": 12,
         "h": 8
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }

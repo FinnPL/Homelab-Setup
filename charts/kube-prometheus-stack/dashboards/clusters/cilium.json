@@ -3,7 +3,7 @@
   "uid": "homelab-cilium",
   "description": "",
   "tags": [
-    "homelab",
+    "clusters",
     "cilium"
   ],
   "schemaVersion": 42,
@@ -17,6 +17,32 @@
   "templating": {
     "list": [
       {
+        "name": "site",
+        "label": "Site",
+        "type": "custom",
+        "query": "Vieta,Minerva",
+        "current": {
+          "text": "Vieta",
+          "value": "Vieta"
+        },
+        "options": [
+          {
+            "text": "Vieta",
+            "value": "Vieta",
+            "selected": true
+          },
+          {
+            "text": "Minerva",
+            "value": "Minerva",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
         "name": "datasource",
         "type": "datasource",
         "query": "prometheus",
@@ -24,7 +50,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^${site} Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -139,7 +165,7 @@
     {
       "type": "stat",
       "title": "Policy drops",
-      "description": "",
+      "description": "Per second, counted by the Cilium agents",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -186,7 +212,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\", node=~\"$node\"}[5m]))",
+          "expr": "sum(rate(cilium_drop_count_total{reason=\"Policy denied\", node=~\"$node\"}[5m]))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -549,7 +575,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (reason) (rate(hubble_drop_total{node=~\"$node\"}[$__rate_interval]))",
+          "expr": "sum by (reason) (rate(cilium_drop_count_total{node=~\"$node\"}[$__rate_interval]))",
           "legendFormat": "{{reason}}",
           "refId": "A",
           "instant": false,
@@ -625,7 +651,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (node) (rate(hubble_drop_total{node=~\"$node\"}[$__rate_interval]))",
+          "expr": "sum by (node) (rate(cilium_drop_count_total{node=~\"$node\"}[$__rate_interval]))",
           "legendFormat": "{{node}}",
           "refId": "A",
           "instant": false,
@@ -643,7 +669,7 @@
     {
       "type": "timeseries",
       "title": "Policy drops, source to destination",
-      "description": "Namespace, or the reserved identity (world, host, remote-node, ingress) when there is none",
+      "description": "Namespace, or the reserved identity (world, host, remote-node, ingress) when there is none. Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -719,7 +745,7 @@
     {
       "type": "table",
       "title": "Policy drops (1h)",
-      "description": "",
+      "description": "Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -806,7 +832,7 @@
     },
     {
       "type": "row",
-      "title": "BGP to gw1-aah1",
+      "title": "BGP to the site's gateway",
       "collapsed": false,
       "panels": [],
       "id": 13,
@@ -1281,6 +1307,92 @@
         "w": 8,
         "h": 8
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }

@@ -1,5 +1,7 @@
 site: minerva
 secretPath: minerva/apps/gatus
+route:
+  hostname: status.minerva.lippok.dev
 
 gatus:
   # No Postgres here: SQLite on a small local-path volume
@@ -22,6 +24,18 @@ gatus:
           query-type: "A"
         conditions:
           - "[DNS_RCODE] == NOERROR"
+        alerts:
+          - type: discord
+            failure-threshold: 3
+            success-threshold: 2
+
+      - name: "Status page"
+        group: "Kubernetes"
+        url: "https://status.minerva.lippok.dev/health"
+        interval: 60s
+        conditions:
+          - "[STATUS] == 200"
+          - "[CERTIFICATE_EXPIRATION] > 24h"
         alerts:
           - type: discord
             failure-threshold: 3

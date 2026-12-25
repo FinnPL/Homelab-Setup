@@ -28,6 +28,19 @@ locals {
       kind       = "KubeFlannelCNIConfig"
       "$patch"   = "delete"
     }),
+    # Talos' own logs to the alloy-agent
+    yamlencode({
+      machine = {
+        logging = {
+          destinations = [
+            {
+              endpoint = "udp://127.0.0.1:5140"
+              format   = "json_lines"
+            }
+          ]
+        }
+      }
+    }),
     yamlencode({
       apiVersion     = "v1alpha1"
       kind           = "KubeNetworkConfig"
@@ -86,6 +99,13 @@ locals {
     }),
   ]
 
+  # Gatus, on any node, checks Vieta's Prometheus over the site link (fplnet/nixos/modules/site-link.nix):
+  vieta = jsondecode(file("${path.module}/../../inventory/vieta.json")).inventory.vieta
+  site_link_routes = [
+    for ip in distinct([for svc in ["prometheus", "loki"] : local.vieta.hosts[local.vieta[svc].host].ipv4 if try(local.vieta[svc].nodePort, null) != null]) :
+    { destination = "${ip}/32", gateway = local.minerva.hosts["gw1-fbg1"].ipv4 }
+  ]
+
   # Per node: its name and its two legs.
   talos_node_patches = {
     for name, node in local.talos_nodes : name => [
@@ -106,7 +126,7 @@ locals {
         kind       = "LinkConfig"
         name       = "athena"
         addresses  = [{ address = node.athena_cidr }]
-        routes     = [{ gateway = local.athena.gateway }]
+        routes     = concat([{ gateway = local.athena.gateway }], local.site_link_routes)
       }),
       yamlencode({
         apiVersion  = "v1alpha1"
