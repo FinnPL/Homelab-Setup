@@ -77,7 +77,7 @@ for (const l of LINKS) {
   const len = path.getTotalLength();
   const mid = path.getPointAtLength(len * (l.at ?? 0.5));
   const L: LinkEl = { l, path, len, mid, pkts: [], acc: 0, rate: 0, bias: 0.5 };
-  if (!l.planned) {
+  if (!l.planned && (l.label || !l.local)) {
     L.g = el("g", { class: "lbl" }, gLabels) as SVGGElement;
     L.rect = el("rect", { rx: 4, height: 20, y: mid.y - 10 }, L.g) as SVGRectElement;
     L.text = el("text", { x: mid.x, y: mid.y + 4.5, "text-anchor": "middle" }, L.g) as SVGTextContentElement;

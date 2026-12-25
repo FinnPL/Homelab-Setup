@@ -15,7 +15,8 @@ code, .mono { font-family:var(--mono); font-size:.87em; }
 .ok { color:var(--ok); }
 
 /* header */
-.brand { font-weight:640; letter-spacing:-0.02em; color:var(--ink); text-decoration:none; font-size:.97rem; margin-right:auto; }
+.brand { display:inline-flex; align-items:center; gap:9px; font-weight:640; letter-spacing:-0.02em; color:var(--ink); text-decoration:none; font-size:.97rem; margin-right:auto; }
+.brand .mark { flex:none; display:block; }
 
 /* status bar */
 .statusbar { border-bottom:1px solid var(--rule); background:var(--paper-2); font-family:var(--mono); font-size:.72rem; color:var(--ink-2); }
