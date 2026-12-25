@@ -81,21 +81,6 @@
         host: nas
 {{- end }}
 {{- end }}
-{{- with $site.prometheus }}
-{{- range .federates }}
-{{- $far := index $.Values.inventory . }}
-# The other site's totals and NAS, from its Prometheus over the site link (fplnet/nixos/modules/site-link.nix)
-- job_name: federate-{{ . }}
-  honor_labels: true
-  metrics_path: /federate
-  params:
-    'match[]':
-      - '{__name__=~"site:.+"}'
-      - '{job=~"{{ . }}-nas-.+"}'
-  static_configs:
-    - targets: ['{{ (index $far.hosts $far.prometheus.host).ipv4 }}:{{ $far.prometheus.nodePort }}']
-{{- end }}
-{{- end }}
 {{- with .Values.fplnetRpkiValidators }}
 - job_name: fplnet-routinator
   static_configs:

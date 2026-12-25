@@ -18,16 +18,14 @@ spec:
   ingress:
     {{- include "np.fromGateway" (list 9090) | nindent 4 }}
     {{- if $site.prometheus.nodePort }}
-    # The other site's Prometheus federating this one: over the site link, masqueraded by the gw1 here
-    {{- range $name, $host := $site.hosts }}
-    {{- if hasPrefix "gw1-" $name }}
+    # The other site's Grafana and Gatus: over the site link, masqueraded by the gw1 here
+    {{- with include "np.siteLinkGateway" . | trim }}
     - fromCIDR:
-        - {{ $host.ipv4 }}/32
+        {{- . | nindent 8 }}
       toPorts:
         - ports:
             - port: "9090"
               protocol: TCP
-    {{- end }}
     {{- end }}
     {{- end }}
     - fromEndpoints:
@@ -115,18 +113,6 @@ spec:
               protocol: TCP
             {{- end }}
     {{- end }}
-    {{- with $site.prometheus }}
-    {{- range .federates }}
-    {{- $far := index $.Values.inventory . }}
-    # {{ . }}'s Prometheus, federated over the site link
-    - toCIDR:
-        - {{ (index $far.hosts $far.prometheus.host).ipv4 }}/32
-      toPorts:
-        - ports:
-            - port: "{{ $far.prometheus.nodePort }}"
-              protocol: TCP
-    {{- end }}
-    {{- end }}
     {{- if eq .Values.site "vieta" }}
     # FPLNET router exporters on their loopbacks (additional scrape configs)
     - toCIDR:
@@ -210,6 +196,8 @@ spec:
         - ports:
             - port: "9093"
               protocol: TCP
+    # The other sites' Prometheus and Loki (Grafana data sources)
+    {{- include "np.toSiteLink" (dict "root" $ "services" (list "prometheus" "loki")) | trim | nindent 4 }}
     # OIDC token exchange with authentik
     {{- include "np.toGateway" (dict "root" $ "via" (list "authentik")) | nindent 4 }}
     {{- include "np.dnsProxy" . | nindent 4 }}
@@ -223,6 +211,7 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+{{- end }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -242,6 +231,17 @@ spec:
         - ports:
             - port: "3100"
               protocol: TCP
+    {{- if ($site.loki | default dict).nodePort }}
+    # The other site's Grafana reading this Loki: over the site link, masqueraded by the gw1 here
+    {{- with include "np.siteLinkGateway" . | trim }}
+    - fromCIDR:
+        {{- . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP
+    {{- end }}
+    {{- end }}
     - fromEndpoints:
         {{- include "np.monitoring" "grafana" | nindent 8 }}
         {{- include "np.monitoring" "alloy-receiver" | nindent 8 }}
@@ -287,7 +287,6 @@ spec:
         - ports:
             - port: "3100"
               protocol: TCP
-{{- end }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

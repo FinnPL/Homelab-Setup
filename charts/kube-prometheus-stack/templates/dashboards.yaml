@@ -1,0 +1,22 @@
+{{- /* dashboards/<dir>/*.json, one Grafana folder per directory (the sidecar's folderAnnotation, values-vieta.yaml).
+       vieta/postgres.json is CloudNativePG's own dashboard (github.com/cloudnative-pg/grafana-dashboards, Apache-2.0). */}}
+{{- if index .Values "kube-prometheus-stack" "grafana" "enabled" }}
+{{- $folders := dict "homelab" "Homelab" "clusters" "Clusters" "vieta" "Vieta" "minerva" "Minerva" "fplnet" "FPLNET" "hausnetz" "Hausnetz" }}
+{{- range $path, $_ := .Files.Glob "dashboards/*/*.json" }}
+{{- $dir := base (dir $path) }}
+{{- $name := printf "%s-%s" $dir (base $path | trimSuffix ".json") }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-{{ $name }}
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: monitoring-stack
+  annotations:
+    grafana_folder: {{ required (printf "dashboards/%s: add its folder to templates/dashboards.yaml" $dir) (get $folders $dir) | quote }}
+data:
+  {{ $name }}.json: |
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}

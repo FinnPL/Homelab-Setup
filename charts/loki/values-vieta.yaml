@@ -1,0 +1,12 @@
+# Vieta's settings on top of values.yaml.
+site: vieta
+
+loki:
+  singleBinary:
+    nodeSelector:
+      dedicated: "database"
+    tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "database"
+        effect: "NoSchedule"

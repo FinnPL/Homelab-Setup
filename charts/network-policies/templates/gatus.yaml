@@ -49,6 +49,8 @@ spec:
             - port: "53"
               protocol: UDP
     {{- include "np.dnsProxy" . | nindent 4 }}
+    # The other sites' Prometheus /-/healthy
+    {{- include "np.toSiteLink" (dict "root" $ "services" (list "prometheus")) | trim | nindent 4 }}
     {{- with $site.hosts.ntp1 }}
     - toCIDR:
         - {{ .ipv4 }}/32

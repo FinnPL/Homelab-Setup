@@ -1,3 +1,4 @@
+# Shared by every site; values-<site>.yaml sets the site and where the receiver runs.
 alloy-agent:
   enabled: true
   global:
@@ -66,22 +67,28 @@ alloy-agent:
           mountPath: /var/run/cilium/tetragon
           readOnly: true
 
+    # The ports with a syslogFormat get a listener (configMap below) and the site's syslog LoadBalancer IP
+    # (templates/syslog-service.yaml)
     extraPorts:
       - name: syslog-talos
         port: 5140
         targetPort: 5140
         protocol: UDP
         hostPort: 5140
+      # The site's Proxmox host
       - name: syslog-proxmox
         port: 5141
         targetPort: 5141
         protocol: UDP
         hostPort: 5141
+        syslogFormat: rfc3164
+      # The site's UniFi gateway: activity logging (SIEM)
       - name: syslog-unifi
         port: 5142
         targetPort: 5142
         protocol: UDP
         hostPort: 5142
+        syslogFormat: raw
 
     stabilityLevel: experimental
 
@@ -144,28 +151,20 @@ alloy-agent:
 
           forward_to = [loki.write.default.receiver]
         }
+        {{- range $port := .Values.alloy.extraPorts }}{{ if $port.syslogFormat }}
+        {{- $name := trimPrefix "syslog-" $port.name }}
 
-        // --- Add Proxmox Syslog ---
-        loki.source.syslog "proxmox" {
+        // --- Add {{ title $name }} Syslog ---
+        loki.source.syslog "{{ $name }}" {
           listener {
-            address       = "0.0.0.0:5141"
-            protocol      = "udp"
-            syslog_format = "rfc3164"
-            labels        = { job = "proxmox-syslog" }
+            address       = "0.0.0.0:{{ $port.targetPort }}"
+            protocol      = "{{ lower $port.protocol }}"
+            syslog_format = "{{ $port.syslogFormat }}"
+            labels        = { job = "{{ $name }}-syslog" }
           }
           forward_to = [loki.write.default.receiver]
         }
-
-        // --- Add Unifi Syslog ---
-        loki.source.syslog "unifi" {
-          listener {
-            address       = "0.0.0.0:5142"
-            protocol      = "udp"
-            syslog_format = "raw"
-            labels        = { job = "unifi-syslog" }
-          }
-          forward_to = [loki.write.default.receiver]
-        }
+        {{- end }}{{ end }}
 
         // --- Pod logs ---
         discovery.kubernetes "pods" {
@@ -386,13 +385,6 @@ alloy-receiver:
           emptyDir:
             medium: Memory
             sizeLimit: 50Mi
-    nodeSelector:
-      dedicated: "database"
-    tolerations:
-      - key: "dedicated"
-        operator: "Equal"
-        value: "database"
-        effect: "NoSchedule"
 
   ingress:
     enabled: false

@@ -37,8 +37,7 @@ data:
 
     def read():
         sites = {}
-        # Only this site: another site's series may arrive here by federation, and that site publishes its own file.
-        for series in prom("query", query='{__name__=~"site:.+",site="' + SOURCE + '"}'):
+        for series in prom("query", query='{__name__=~"site:.+"}'):
             field = FIELDS.get(series["metric"]["__name__"])
             site = series["metric"].get("site")
             if field and site:

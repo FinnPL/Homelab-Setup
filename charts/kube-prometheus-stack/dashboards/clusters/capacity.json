@@ -3,7 +3,7 @@
   "uid": "homelab-capacity",
   "description": "",
   "tags": [
-    "homelab"
+    "clusters"
   ],
   "schemaVersion": 42,
   "editable": true,
@@ -16,6 +16,32 @@
   "templating": {
     "list": [
       {
+        "name": "site",
+        "label": "Site",
+        "type": "custom",
+        "query": "Vieta,Minerva",
+        "current": {
+          "text": "Vieta",
+          "value": "Vieta"
+        },
+        "options": [
+          {
+            "text": "Vieta",
+            "value": "Vieta",
+            "selected": true
+          },
+          {
+            "text": "Minerva",
+            "value": "Minerva",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
         "name": "datasource",
         "type": "datasource",
         "query": "prometheus",
@@ -23,7 +49,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^${site} Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -813,390 +839,13 @@
     },
     {
       "type": "row",
-      "title": "DB worker disk",
+      "title": "Prometheus",
       "collapsed": false,
       "panels": [],
       "id": 12,
       "gridPos": {
         "x": 0,
         "y": 32,
-        "w": 24,
-        "h": 1
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "/var on the DB worker by consumer",
-      "description": "Prometheus and Postgres report their own size; the rest is /var used minus both",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "color": {
-            "mode": "palette-classic-by-name"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 25,
-            "showPoints": "never",
-            "spanNulls": false,
-            "gradientMode": "none",
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "axisSoftMin": null,
-            "lineInterpolation": "linear",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              }
-            ]
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(prometheus_tsdb_storage_blocks_bytes{job=\"kube-prometheus-stack-prometheus\"} + prometheus_tsdb_wal_storage_size_bytes{job=\"kube-prometheus-stack-prometheus\"})",
-          "legendFormat": "Prometheus",
-          "refId": "A",
-          "instant": false,
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(cnpg_pg_database_size_bytes{namespace=\"cnpg-system\"}) + sum(cnpg_collector_pg_wal{namespace=\"cnpg-system\", value=\"size\"})",
-          "legendFormat": "Postgres (databases + WAL)",
-          "refId": "B",
-          "instant": false,
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/var\"} - node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=\"/var\"} * on (instance) group_left () (node_uname_info{job=\"node-exporter\", nodename=~\".*\"} * on (nodename) group_left () label_replace(kube_node_spec_taint{key=\"dedicated\", value=\"database\"}, \"nodename\", \"$1\", \"node\", \"(.*)\"))) - sum(prometheus_tsdb_storage_blocks_bytes{job=\"kube-prometheus-stack-prometheus\"} + prometheus_tsdb_wal_storage_size_bytes{job=\"kube-prometheus-stack-prometheus\"}) - (sum(cnpg_pg_database_size_bytes{namespace=\"cnpg-system\"}) + sum(cnpg_collector_pg_wal{namespace=\"cnpg-system\", value=\"size\"}))",
-          "legendFormat": "rest (images, Loki, other volumes)",
-          "refId": "C",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 13,
-      "gridPos": {
-        "x": 0,
-        "y": 33,
-        "w": 16,
-        "h": 8
-      }
-    },
-    {
-      "type": "stat",
-      "title": "/var size",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "text"
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/var\"} * on (instance) group_left () (node_uname_info{job=\"node-exporter\", nodename=~\".*\"} * on (nodename) group_left () label_replace(kube_node_spec_taint{key=\"dedicated\", value=\"database\"}, \"nodename\", \"$1\", \"node\", \"(.*)\")))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "id": 14,
-      "gridPos": {
-        "x": 16,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "/var free",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "red"
-              },
-              {
-                "value": 0.15,
-                "color": "orange"
-              },
-              {
-                "value": 0.25,
-                "color": "green"
-              }
-            ]
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum((node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=\"/var\"} / node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/var\"}) * on (instance) group_left () (node_uname_info{job=\"node-exporter\", nodename=~\".*\"} * on (nodename) group_left () label_replace(kube_node_spec_taint{key=\"dedicated\", value=\"database\"}, \"nodename\", \"$1\", \"node\", \"(.*)\")))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "id": 15,
-      "gridPos": {
-        "x": 20,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Oldest sample",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "text"
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "time() - min(prometheus_tsdb_lowest_timestamp_seconds{job=\"kube-prometheus-stack-prometheus\"})",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "id": 16,
-      "gridPos": {
-        "x": 0,
-        "y": 41,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Postgres databases",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "text"
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(cnpg_pg_database_size_bytes{namespace=\"cnpg-system\"})",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "id": 17,
-      "gridPos": {
-        "x": 4,
-        "y": 41,
-        "w": 4,
-        "h": 4
-      }
-    },
-    {
-      "type": "row",
-      "title": "Prometheus",
-      "collapsed": false,
-      "panels": [],
-      "id": 18,
-      "gridPos": {
-        "x": 0,
-        "y": 45,
         "w": 24,
         "h": 1
       }
@@ -1280,10 +929,10 @@
           "range": true
         }
       ],
-      "id": 19,
+      "id": 13,
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 33,
         "w": 8,
         "h": 8
       }
@@ -1356,10 +1005,10 @@
           "range": true
         }
       ],
-      "id": 20,
+      "id": 14,
       "gridPos": {
         "x": 8,
-        "y": 46,
+        "y": 33,
         "w": 8,
         "h": 8
       }
@@ -1438,13 +1087,163 @@
           "format": "table"
         }
       ],
-      "id": 21,
+      "id": 15,
       "gridPos": {
         "x": 16,
-        "y": 46,
+        "y": 33,
         "w": 8,
         "h": 8
       }
+    },
+    {
+      "type": "stat",
+      "title": "Oldest sample",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "text"
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "time() - min(prometheus_tsdb_lowest_timestamp_seconds{job=\"kube-prometheus-stack-prometheus\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 16,
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 4,
+        "h": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }

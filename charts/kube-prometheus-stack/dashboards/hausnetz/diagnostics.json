@@ -1892,7 +1892,7 @@
         "options": [],
         "query": "prometheus",
         "refresh": 1,
-        "regex": "",
+        "regex": "/^Vieta Prometheus$/",
         "skipUrlSync": false,
         "type": "datasource"
       }
@@ -1903,6 +1903,92 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "Hausnetz Diagnostics",
-  "uid": "hausnetz-diagnostics"
+  "title": "Hausnetz diagnostics",
+  "uid": "hausnetz-diagnostics",
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ]
 }

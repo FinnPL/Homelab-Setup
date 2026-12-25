@@ -1,4 +1,4 @@
-# Vieta's Cilium without Hubble and Gateway API, which come with the services that need them.
+# Vieta's Cilium without Hubble, which comes with the services that need it.
 resource "helm_release" "cilium" {
   name       = "cilium"
   repository = "https://helm.cilium.io/"
@@ -40,6 +40,7 @@ resource "helm_release" "cilium" {
 
       bgpControlPlane = { enabled = true }
       l2announcements = { enabled = true }
+      gatewayAPI      = { enabled = true }
       hubble          = { enabled = false }
 
       # Talos mounts the cgroups itself and does not allow SYS_MODULE.
@@ -59,7 +60,7 @@ resource "helm_release" "cilium" {
     })
   ]
 
-  depends_on = [helm_release.prometheus_operator_crds]
+  depends_on = [helm_release.prometheus_operator_crds, kubectl_manifest.gateway_api_crds]
 }
 
 resource "kubectl_manifest" "load_balancer_pool" {
@@ -186,4 +187,19 @@ resource "kubectl_manifest" "bgp_public_services" {
   })
 
   depends_on = [helm_release.cilium]
+}
+
+data "http" "gateway_api_crds" {
+  url = "https://github.com/kubernetes-sigs/gateway-api/releases/download/${var.gateway_api_version}/standard-install.yaml"
+}
+
+data "kubectl_file_documents" "gateway_api_crds" {
+  content = data.http.gateway_api_crds.response_body
+}
+
+resource "kubectl_manifest" "gateway_api_crds" {
+  for_each          = data.kubectl_file_documents.gateway_api_crds.manifests
+  yaml_body         = each.value
+  server_side_apply = true
+  wait              = true
 }

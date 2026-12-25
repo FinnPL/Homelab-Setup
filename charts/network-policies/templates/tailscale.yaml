@@ -61,7 +61,7 @@ spec:
         - host
         - remote-node
         - kube-apiserver
-    {{- if has "gateway" .Values.namespaces }}
+    {{- if .Values.gatewayBackends }}
     {{- include "np.toGateway" (dict "root" $ "via" (keys .Values.gatewayBackends | sortAlpha)) | nindent 4 }}
     {{- end }}
     - toEndpoints:

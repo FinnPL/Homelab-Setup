@@ -1,3 +1,4 @@
+# Shared by every site; values-<site>.yaml sets the site and where Loki runs.
 loki:
   loki:
     server:
@@ -54,13 +55,6 @@ loki:
   deploymentMode: SingleBinary
   singleBinary:
     replicas: 1
-    nodeSelector:
-      dedicated: "database"
-    tolerations:
-      - key: "dedicated"
-        operator: "Equal"
-        value: "database"
-        effect: "NoSchedule"
     resources:
       requests:
         cpu: 100m

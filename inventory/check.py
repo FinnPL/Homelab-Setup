@@ -531,9 +531,17 @@ def check_minerva(m, vieta, fp):
             lbs[name] = net(f"{w}.loadBalancers", v["loadBalancers"], 4)
             if n and lbs[name] and not lbs[name].subnet_of(n):
                 fail(f"{w}.loadBalancers", f"{lbs[name]} is outside {n}")
+        if ("loadBalancers" in v) != ("loadBalancerIPs" in v):
+            fail(w, "loadBalancers and loadBalancerIPs come together")
         nets[name] = n
         used[name] = {}
         claim(used[name], gw, f"{w}.gateway")
+        for lb, ip in v.get("loadBalancerIPs", {}).items():
+            where = f"{w}.loadBalancerIPs.{lb}"
+            a = addr(where, ip, 4)
+            if a and lbs[name] and a not in lbs[name]:
+                fail(where, f"{a} is outside {lbs[name]}")
+            claim(used[name], a, where)
 
     # Every host sits on Athena, the Talos nodes also on services.
     athena, macs, names = nets["athena"], {}, {}
@@ -623,6 +631,27 @@ def check_cluster(site, data):
         fail(f"{w}.pki", "k8s and talos need their own mounts")
 
 
+def check_monitoring(sites):
+    """prometheus and loki: the Talos node a service runs on and the NodePort the other sites read it by."""
+    for site, data in sites.items():
+        ports = {}
+        for svc in ("prometheus", "loki"):
+            s = data.get(svc)
+            if s is None:
+                continue
+            w = f"{site}.{svc}"
+            host = data.get("hosts", {}).get(s.get("host"))
+            if host is None or not host.get("k8sNode"):
+                fail(f"{w}.host", f"{s.get('host')!r} is not a Talos node of {site}")
+            if "nodePort" in s:
+                port = s["nodePort"]
+                if not isinstance(port, int) or not 30000 <= port <= 32767:
+                    fail(f"{w}.nodePort", f"{port} is outside the NodePort range 30000-32767")
+                elif port in ports:
+                    fail(f"{w}.nodePort", f"{port} is also {ports[port]}'s")
+                ports[port] = svc
+
+
 def main():
     try:
         fp, vieta, minerva = load("fplnet.json"), load("vieta.json"), load("minerva.json")
@@ -634,6 +663,7 @@ def main():
         check_lan(network, used, fp)
         for site, data in (("vieta", vieta), ("minerva", minerva)):
             check_cluster(site, data)
+        check_monitoring({"vieta": vieta, "minerva": minerva})
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as e:
         fail("inventory", f"malformed: {type(e).__name__} {e}")
     for e in errors:

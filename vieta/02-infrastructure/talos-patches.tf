@@ -96,6 +96,7 @@ locals {
               {
                 interface = k.nic
                 dhcp      = true
+                routes    = local.site_link_routes
               }
             ]
           }
@@ -161,6 +162,13 @@ locals {
       ] if node.kind == "pi"
     },
   )
+
+  # Grafana and Gatus, on any node, read Minerva's Prometheus and Loki over the site link
+  minerva = jsondecode(file("${path.module}/../../inventory/minerva.json")).inventory.minerva
+  site_link_routes = [
+    for ip in distinct([for svc in ["prometheus", "loki"] : local.minerva.hosts[local.minerva[svc].host].ipv4 if try(local.minerva[svc].nodePort, null) != null]) :
+    { network = "${ip}/32", gateway = split("/", local.gw1_aah1.uplink.v4)[0] }
+  ]
 
   talos_node_patches = {
     for name, node in local.talos_nodes : name => concat(

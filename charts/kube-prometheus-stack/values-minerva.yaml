@@ -4,7 +4,7 @@ alertmanagerSecretPath: minerva/apps/alertmanager
 kube-prometheus-stack:
   prometheus:
     prometheusSpec:
-      # On every alert and federated series: which Prometheus it came from
+      # On every alert: which Prometheus it came from
       externalLabels:
         site: minerva
       retentionSize: 25GB

@@ -11,3 +11,10 @@ namespaces:
   - site-data
   - tailscale
   - tetragon
+
+gatewayBackends:
+  gatus:
+    namespace: gatus
+    labels:
+      app.kubernetes.io/name: gatus
+    port: 8080

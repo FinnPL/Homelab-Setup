@@ -1,10 +1,10 @@
-{{- /* Another site's Prometheus federates this one over the site link. Local keeps the source, the gw1 here, for the network policy. */}}
+{{- /* The other site's Grafana and Gatus read this Prometheus over the site link. Local keeps the source, the gw1 here, for the network policy. */}}
 {{- with (index .Values.inventory (required "site: set it in values-<site>.yaml" .Values.site)).prometheus }}
 {{- with .nodePort }}
 apiVersion: v1
 kind: Service
 metadata:
-  name: prometheus-federation
+  name: prometheus-site-link
   namespace: {{ $.Release.Namespace }}
 spec:
   type: NodePort

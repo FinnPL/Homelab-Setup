@@ -36,11 +36,19 @@ kube-prometheus-stack:
   grafana:
     enabled: true
     additionalDataSources:
-      - name: Loki
+      - name: Vieta Loki
+        uid: loki
         type: loki
         url: http://loki.monitoring.svc.cluster.local:3100
         access: proxy
         isDefault: false
+    # TODO: remove once Grafana has replaced the data sources named Prometheus and Loki with the Vieta ones.
+    # Provisioning finds a data source by name, so a renamed one would clash with the old one's uid.
+    deleteDatasources:
+      - name: Prometheus
+        orgId: 1
+      - name: Loki
+        orgId: 1
     persistence:
       enabled: false
     resources:
@@ -99,8 +107,15 @@ kube-prometheus-stack:
           type: RuntimeDefault
       dashboards:
         logLevel: WARN
+        folderAnnotation: grafana_folder
+        provider:
+          foldersFromFilesStructure: true
+        # The chart's own dashboards
+        annotations:
+          grafana_folder: Clusters/Kubernetes
       datasources:
         logLevel: WARN
+        name: Vieta Prometheus
     envValueFrom:
       DB_HOST:
         secretKeyRef:
@@ -129,7 +144,7 @@ kube-prometheus-stack:
         root_url: https://grafana.lippok.dev/
         router_logging: false
       dashboards:
-        default_home_dashboard_path: /tmp/dashboards/homelab-overview.json
+        default_home_dashboard_path: /tmp/dashboards/Homelab/homelab-overview.json
       database:
         type: postgres
         host: $__env{DB_HOST}:$__env{DB_PORT}
@@ -154,6 +169,12 @@ kube-prometheus-stack:
         mode: console
         level: warn
         filters: tsdb.loki:warn
+  nodeExporter:
+    operatingSystems:
+      aix:
+        enabled: false
+      darwin:
+        enabled: false
 
 # Static scrape jobs; templates/additional-scrape-configs.yaml renders them with secret ones.
 additionalScrapeJobs:

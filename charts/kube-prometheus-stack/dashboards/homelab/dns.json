@@ -17,6 +17,32 @@
   "templating": {
     "list": [
       {
+        "name": "site",
+        "label": "Site",
+        "type": "custom",
+        "query": "Vieta,Minerva",
+        "current": {
+          "text": "Vieta",
+          "value": "Vieta"
+        },
+        "options": [
+          {
+            "text": "Vieta",
+            "value": "Vieta",
+            "selected": true
+          },
+          {
+            "text": "Minerva",
+            "value": "Minerva",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": false
+      },
+      {
         "name": "datasource",
         "type": "datasource",
         "query": "prometheus",
@@ -24,7 +50,7 @@
         "current": {},
         "options": [],
         "refresh": 1,
-        "regex": "",
+        "regex": "/^${site} Prometheus$/",
         "skipUrlSync": false,
         "includeAll": false,
         "multi": false
@@ -37,13 +63,824 @@
   "panels": [
     {
       "type": "row",
-      "title": "Blocky",
+      "title": "Both sites",
       "collapsed": false,
       "panels": [],
-      "id": 1,
       "gridPos": {
         "x": 0,
         "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "Queries per second, by site",
+      "description": "Stacked: the top line is both sites together",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 40,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(blocky_query_total{namespace=\"dns\"}[$__rate_interval]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(blocky_query_total{namespace=\"dns\"}[$__rate_interval]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "id": 2
+    },
+    {
+      "type": "piechart",
+      "title": "Share of queries",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "description": "Queries each site's Blocky answered in the selected time range, LAN and the dns.relay.lippok.dev relay together",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "displayLabels": [
+          "percent"
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(blocky_query_total{namespace=\"dns\"}[$__range]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(increase(blocky_query_total{namespace=\"dns\"}[$__range]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 8
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Queries now",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "text"
+              }
+            ]
+          },
+          "mappings": [],
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Both"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(blocky_query_total{namespace=\"dns\"}[5m]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(blocky_query_total{namespace=\"dns\"}[5m]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "refId": "C",
+          "type": "math",
+          "expression": "$A + $B",
+          "hide": false
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Blocking",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "text"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "on",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "off",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(blocky_blocking_enabled{namespace=\"dns\"})",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "min(blocky_blocking_enabled{namespace=\"dns\"})",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "Blocked (1h)",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "text"
+              }
+            ]
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"BLOCKED\"}[1h])) / sum(rate(blocky_response_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"BLOCKED\"}[1h])) / sum(rate(blocky_response_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "id": 6
+    },
+    {
+      "type": "stat",
+      "title": "Answered from cache (1h)",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "text"
+              }
+            ]
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"CACHED\"}[1h])) / sum(rate(blocky_response_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"CACHED\"}[1h])) / sum(rate(blocky_response_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "id": 7
+    },
+    {
+      "type": "stat",
+      "title": "Upstream p95 (1h)",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 0.5,
+                "color": "orange"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          },
+          "mappings": [],
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(blocky_request_duration_seconds_bucket{namespace=\"dns\", response_type=\"RESOLVED\"}[1h])))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(blocky_request_duration_seconds_bucket{namespace=\"dns\", response_type=\"RESOLVED\"}[1h])))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "id": 8
+    },
+    {
+      "type": "stat",
+      "title": "Unbound SERVFAIL (1h)",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 0.01,
+                "color": "orange"
+              },
+              {
+                "value": 0.05,
+                "color": "red"
+              }
+            ]
+          },
+          "mappings": [],
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(unbound_answer_rcodes_total{namespace=\"dns\", rcode=\"SERVFAIL\"}[1h])) / sum(rate(unbound_answer_rcodes_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(unbound_answer_rcodes_total{namespace=\"dns\", rcode=\"SERVFAIL\"}[1h])) / sum(rate(unbound_answer_rcodes_total{namespace=\"dns\"}[1h]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Blocked per second, by site",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 40,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"BLOCKED\"}[$__rate_interval]))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "sum(rate(blocky_response_total{namespace=\"dns\", response_type=\"BLOCKED\"}[$__rate_interval]))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Upstream latency p95, by site",
+      "description": "",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(blocky_request_duration_seconds_bucket{namespace=\"dns\", response_type=\"RESOLVED\"}[$__rate_interval])))",
+          "legendFormat": "Vieta",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-minerva"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(blocky_request_duration_seconds_bucket{namespace=\"dns\", response_type=\"RESOLVED\"}[$__rate_interval])))",
+          "legendFormat": "Minerva",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "id": 11
+    },
+    {
+      "type": "row",
+      "title": "Blocky at $site",
+      "collapsed": false,
+      "panels": [],
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 21,
         "w": 24,
         "h": 1
       }
@@ -105,10 +942,10 @@
           "range": false
         }
       ],
-      "id": 2,
+      "id": 13,
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -170,10 +1007,10 @@
           "range": false
         }
       ],
-      "id": 3,
+      "id": 14,
       "gridPos": {
         "x": 4,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -235,10 +1072,10 @@
           "range": false
         }
       ],
-      "id": 4,
+      "id": 15,
       "gridPos": {
         "x": 8,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -299,10 +1136,10 @@
           "range": false
         }
       ],
-      "id": 5,
+      "id": 16,
       "gridPos": {
         "x": 12,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -368,10 +1205,10 @@
           "range": false
         }
       ],
-      "id": 6,
+      "id": 17,
       "gridPos": {
         "x": 16,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -448,10 +1285,10 @@
           "range": false
         }
       ],
-      "id": 7,
+      "id": 18,
       "gridPos": {
         "x": 20,
-        "y": 1,
+        "y": 22,
         "w": 4,
         "h": 4
       }
@@ -524,10 +1361,10 @@
           "range": true
         }
       ],
-      "id": 8,
+      "id": 19,
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 26,
         "w": 12,
         "h": 8
       }
@@ -600,10 +1437,10 @@
           "range": true
         }
       ],
-      "id": 9,
+      "id": 20,
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 26,
         "w": 12,
         "h": 8
       }
@@ -698,10 +1535,10 @@
           "range": true
         }
       ],
-      "id": 10,
+      "id": 21,
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 34,
         "w": 12,
         "h": 8
       }
@@ -793,23 +1630,23 @@
           "format": "table"
         }
       ],
-      "id": 11,
+      "id": 22,
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 34,
         "w": 12,
         "h": 8
       }
     },
     {
       "type": "row",
-      "title": "Unbound",
+      "title": "Unbound at $site",
       "collapsed": false,
       "panels": [],
-      "id": 12,
+      "id": 23,
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 42,
         "w": 24,
         "h": 1
       }
@@ -871,10 +1708,10 @@
           "range": false
         }
       ],
-      "id": 13,
+      "id": 24,
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -935,10 +1772,10 @@
           "range": false
         }
       ],
-      "id": 14,
+      "id": 25,
       "gridPos": {
         "x": 4,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -1008,10 +1845,10 @@
           "range": false
         }
       ],
-      "id": 15,
+      "id": 26,
       "gridPos": {
         "x": 8,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -1073,10 +1910,10 @@
           "range": false
         }
       ],
-      "id": 16,
+      "id": 27,
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -1142,10 +1979,10 @@
           "range": false
         }
       ],
-      "id": 17,
+      "id": 28,
       "gridPos": {
         "x": 16,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -1222,10 +2059,10 @@
           "range": false
         }
       ],
-      "id": 18,
+      "id": 29,
       "gridPos": {
         "x": 20,
-        "y": 22,
+        "y": 43,
         "w": 4,
         "h": 4
       }
@@ -1298,10 +2135,10 @@
           "range": true
         }
       ],
-      "id": 19,
+      "id": 30,
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 47,
         "w": 12,
         "h": 8
       }
@@ -1385,31 +2222,32 @@
           "range": true
         }
       ],
-      "id": 20,
+      "id": 31,
       "gridPos": {
         "x": 12,
-        "y": 26,
+        "y": 47,
         "w": 12,
         "h": 8
       }
     },
     {
       "type": "row",
-      "title": "In-cluster DNS",
+      "title": "In-cluster DNS at $site",
       "collapsed": false,
       "panels": [],
-      "id": 21,
+      "id": 32,
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 55,
         "w": 24,
         "h": 1
-      }
+      },
+      "description": ""
     },
     {
       "type": "timeseries",
       "title": "Queries answered, per node",
-      "description": "Responses seen per query by each node's Cilium agent. A node far below the others drops DNS in its datapath.",
+      "description": "Responses seen per query by each node's Cilium agent. A node far below the others drops DNS in its datapath. Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1476,10 +2314,10 @@
           "range": true
         }
       ],
-      "id": 22,
+      "id": 33,
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 56,
         "w": 12,
         "h": 8
       }
@@ -1487,7 +2325,7 @@
     {
       "type": "timeseries",
       "title": "Failed answers, per node",
-      "description": "",
+      "description": "Hubble flow metrics: no data at Minerva, which runs Cilium without Hubble.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1552,10 +2390,10 @@
           "range": true
         }
       ],
-      "id": 23,
+      "id": 34,
       "gridPos": {
         "x": 12,
-        "y": 35,
+        "y": 56,
         "w": 12,
         "h": 8
       }
@@ -1628,10 +2466,10 @@
           "range": true
         }
       ],
-      "id": 24,
+      "id": 35,
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 64,
         "w": 12,
         "h": 8
       }
@@ -1715,13 +2553,99 @@
           "range": true
         }
       ],
-      "id": 25,
+      "id": 36,
       "gridPos": {
         "x": 12,
-        "y": 43,
+        "y": 64,
         "w": 12,
         "h": 8
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Homelab",
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Clusters",
+      "type": "dashboards",
+      "tags": [
+        "clusters"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Vieta",
+      "type": "dashboards",
+      "tags": [
+        "vieta"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Minerva",
+      "type": "dashboards",
+      "tags": [
+        "minerva"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "FPLNET",
+      "type": "dashboards",
+      "tags": [
+        "fplnet"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    },
+    {
+      "title": "Hausnetz",
+      "type": "dashboards",
+      "tags": [
+        "hausnetz"
+      ],
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ]
 }
