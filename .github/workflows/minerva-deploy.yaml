@@ -70,6 +70,8 @@ jobs:
           oauth-client-id: ${{ vars.TAILSCALE_MINERVA_CLIENT_ID }}
           audience: api.tailscale.com/${{ vars.TAILSCALE_MINERVA_CLIENT_ID }}
           tags: tag:ci
+          # The tailnet's DNS points at the sites resolvers, which tag:ci may not reach.
+          args: --accept-dns=false
 
       - name: Setup Terraform + AWS
         uses: ./.github/actions/tf-aws-setup
