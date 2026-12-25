@@ -28,11 +28,10 @@
         "pve": { "ipv4": "10.0.1.10", "mac": "e0:d5:5e:df:c5:f8", "dns": "pve.athena" },
         "nas": { "ipv4": "10.0.1.11", "dns": "nas.athena", "exporters": { "node": 9100, "smartctl": 9633 } },
         "kvm": { "ipv4": "10.0.1.45", "dns": "kvm.athena" },
-        "zeus": { "ipv4": "10.0.1.63", "dns": "zeus.athena" },
         "cp1": { "ipv4": "10.0.1.60", "mac": "bc:24:11:01:00:60", "dns": "talos-cp1.athena", "k8sNode": "minerva-cp1", "services": "10.0.3.60", "servicesMac": "bc:24:11:01:03:60" },
         "w1": { "ipv4": "10.0.1.61", "mac": "bc:24:11:01:00:61", "dns": "talos-w1.athena", "k8sNode": "minerva-w1", "services": "10.0.3.61", "servicesMac": "bc:24:11:01:03:61" },
         "gw1-fbg1": { "ipv4": "10.0.1.95", "mac": "bc:24:11:01:00:95", "servicesMac": "bc:24:11:01:03:95", "dns": "gw1-fbg1.athena" },
-        "oob1-fbg1": { "ipv4": "10.0.1.75", "mac": "b8:27:eb:a1:bc:84", "dns": "oob1-fbg1.athena" }
+        "oob1-fbg1": { "ipv4": "10.0.1.210", "mac": "b8:27:eb:a1:bc:84", "dns": "oob1-fbg1.athena" }
       }
     }
   }

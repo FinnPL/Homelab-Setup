@@ -55,7 +55,6 @@ hosts:
   checks:
     pve: { group: "Servers", name: "Proxmox VE" }
     nas: { group: "NAS", name: "Minerva NAS Ping" }
-    zeus: { group: "NAS", name: "Zeus NAS Ping" }
     kvm: { group: "Servers", name: "JetKVM" }
     gw1-fbg1: { group: "Servers", name: "gw1-fbg1" }
     oob1-fbg1: { group: "Servers", name: "oob1-fbg1" }
