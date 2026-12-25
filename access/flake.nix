@@ -3,7 +3,7 @@
 {
   description = "Homelab access: Home Manager module and the homelab command";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs = {
     self,
