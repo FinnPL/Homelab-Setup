@@ -64,6 +64,8 @@ spec:
     {{- if has "gateway" .Values.namespaces }}
     {{- include "np.toGateway" (dict "root" $ "via" (keys .Values.gatewayBackends | sortAlpha)) | nindent 4 }}
     {{- end }}
+    # The resolver's VIPs, for tailnet clients through the subnet route and the exit node.
+    # Cilium matches the pod's port after service translation: DoH on 443 lands on 8443.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dns
@@ -72,6 +74,6 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
-            - port: "443"
+            - port: "8443"
               protocol: TCP
 {{- end }}
