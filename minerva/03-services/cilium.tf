@@ -13,6 +13,8 @@ resource "helm_release" "cilium" {
       k8sServiceHost       = "127.0.0.1"
       k8sServicePort       = 7445
 
+      socketLB = { hostNamespaceOnly = true }
+
       rollOutCiliumPods = true
 
       # Agent and operator metrics for Prometheus
