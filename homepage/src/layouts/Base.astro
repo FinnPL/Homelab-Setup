@@ -14,6 +14,7 @@ interface Props {
 }
 
 const { title, description, heading, tagline, parent } = Astro.props;
+const ICON = "/brand/lippok.svg";
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "").replace(/\/$/, "") || "/";
 ---
 
@@ -34,7 +35,7 @@ const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "
     <meta property="og:image:alt" content={`${IDENTITY.name}, ${IDENTITY.headline}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={new URL(path, Astro.site)} />
-    <link rel="icon" href="/brand/lippok.svg" type="image/svg+xml" />
+    <link rel="icon" href={ICON} type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/brand/lippok-180.png" />
     <meta name="author" content={IDENTITY.name} />
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd())} is:inline />
@@ -43,7 +44,7 @@ const path = Astro.url.pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "
   <body>
     <header class="site-head">
       <div class="wrap">
-        <a class="brand" href="/" rel="me">{IDENTITY.name}</a>
+        <a class="brand" href="/" rel="me"><img class="mark" src={ICON} alt="" aria-hidden="true" width="26" height="26" /><span class="word">{IDENTITY.name}</span></a>
         <nav class="nav">
           {NAV.map((grp) => (
             <span class="nav-grp">
