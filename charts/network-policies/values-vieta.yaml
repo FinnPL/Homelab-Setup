@@ -71,8 +71,3 @@ gatewayBackends:
     labels:
       app: proxmox-external-proxy
     port: 8080
-  zeus:
-    namespace: gateway
-    labels:
-      app: zeus-external-proxy
-    port: 8080

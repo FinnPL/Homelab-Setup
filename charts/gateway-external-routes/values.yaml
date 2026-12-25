@@ -24,12 +24,6 @@ backends:
     upstreamHost: '{{ .Values.inventory.vieta.hosts.apollo.dns }}'
     upstreamPort: 5000
 
-  - name: zeus
-    hostname: zeus.lippok.dev
-    servicePort: 80
-    upstreamHost: '{{ .Values.inventory.minerva.hosts.zeus.dns }}'
-    upstreamPort: 80
-
   - name: fritzbox
     hostname: fb.lippok.dev
     servicePort: 80
