@@ -3,5 +3,5 @@ name: monitoring-stack
 version: 1.0.0
 dependencies:
   - name: kube-prometheus-stack
-    version: "96.9.3"
+    version: "96.9.4"
     repository: "https://prometheus-community.github.io/helm-charts"
