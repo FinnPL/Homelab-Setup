@@ -146,6 +146,28 @@ spec:
           labels:
             severity: warning
 
+        - alert: FplnetDiskSpaceLow
+          annotations:
+            summary: "{{`{{ $labels.router }}`}}: {{`{{ $labels.mountpoint }}`}} has {{`{{ $value | humanizePercentage }}`}} space left."
+            description: Usually the Nix store or Routinator's cache. nix-gc.timer deletes old generations weekly; check that it runs.
+          expr: |
+            node_filesystem_avail_bytes{job="fplnet-node", fstype=~"ext4|vfat", mountpoint!="/nix/store"}
+              / node_filesystem_size_bytes{job="fplnet-node", fstype=~"ext4|vfat", mountpoint!="/nix/store"} < 0.15
+          for: 30m
+          labels:
+            severity: warning
+
+        - alert: FplnetInodesLow
+          annotations:
+            summary: "{{`{{ $labels.router }}`}}: {{`{{ $labels.mountpoint }}`}} has {{`{{ $value | humanizePercentage }}`}} inodes left."
+            description: ext4 has a fixed number of inodes. Without free ones nothing can create files although space is left, and systemd cannot give units their private /tmp (ACME then fails with "Permission denied"). Usually the Nix store or Routinator's cache.
+          expr: |
+            node_filesystem_files_free{job="fplnet-node", fstype="ext4", mountpoint!="/nix/store"}
+              / node_filesystem_files{job="fplnet-node", fstype="ext4", mountpoint!="/nix/store"} < 0.15
+          for: 30m
+          labels:
+            severity: warning
+
         - alert: FplnetRpkiCacheDown
           annotations:
             summary: "{{`{{ $labels.router }}`}}: RPKI cache {{`{{ $labels.name }}`}} down."
