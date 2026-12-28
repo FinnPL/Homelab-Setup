@@ -77,6 +77,11 @@
   nix = {
     settings.experimental-features = ["nix-command" "flakes"];
     registry.nixpkgs.flake = inputs.nixpkgs;
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";
+    };
   };
 
   time.timeZone = "Europe/Berlin";
