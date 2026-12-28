@@ -155,6 +155,21 @@ jobs:
               ' - \
             > "rendered-${{ matrix.chart.site }}-${{ matrix.chart.name }}.yaml"
 
+      - name: Fetch Kubernetes schemas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: yannh/kubernetes-json-schema
+          path: .schemas/kubernetes
+          sparse-checkout: master-standalone-strict
+          persist-credentials: false
+
+      - name: Fetch CRD schemas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: datreeio/CRDs-catalog
+          path: .schemas/crds
+          persist-credentials: false
+
       # -ignore-missing-schemas: own CRDs (e.g. database.lippok.dev)
       - name: Schema validation (kubeconform)
         run: |
@@ -162,8 +177,8 @@ jobs:
             -strict \
             -ignore-missing-schemas \
             -summary \
-            -schema-location default \
-            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            -schema-location '.schemas/kubernetes/master-standalone-strict/{{.ResourceKind}}{{.KindSuffix}}.json' \
+            -schema-location '.schemas/crds/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             "rendered-${{ matrix.chart.site }}-${{ matrix.chart.name }}.yaml"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
