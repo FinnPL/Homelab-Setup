@@ -1,6 +1,6 @@
 name: "Terraform: layer"
 
-# Reusable building block for the site layers (vieta-deploy.yaml, minerva-deploy.yaml) and the state bucket.
+# Reusable building block for the site layers (vieta-deploy.yaml, minerva-deploy.yaml).
 # Called only via workflow_call. The site picks the GitHub environment, which the Vault roles and the
 # Tailscale identity are bound to, and the Vault PKI mounts in inventory/<site>.json.
 
