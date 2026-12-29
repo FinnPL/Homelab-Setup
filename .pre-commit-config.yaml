@@ -59,6 +59,12 @@ repos:
         files: ^(inventory/.*\.json|(vieta|minerva)/apps/.*\.yaml|docs/diagrams/.*|fplnet/nixos/web/fplnet\.net/traffic-.*\.svg|brand/tokens\.json)$
         pass_filenames: false
 
+  # ---- Jsonnet (Grafana dashboards)
+  - repo: https://github.com/google/go-jsonnet
+    rev: v0.22.0
+    hooks:
+      - id: jsonnet-format
+
   # ---- Spelling
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3

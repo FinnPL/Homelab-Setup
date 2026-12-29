@@ -1,0 +1,4 @@
+namespace: monitoring
+directory: true
+syncOptions:
+  - ServerSideApply=true

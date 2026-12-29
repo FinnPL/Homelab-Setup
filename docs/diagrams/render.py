@@ -654,7 +654,7 @@ APP_GROUPS = [
     ("Platform", ["cnpg", "crossplane", "local-path-provisioner"]),
     ("Security", ["network-policies", "kyverno-operator", "kyverno", "tetragon"]),
     ("Network", ["dns", "gateway-external-routes", "site-data", "tailscale"]),
-    ("Observability", ["kube-prometheus-stack", "loki", "alloy"]),
+    ("Observability", ["kube-prometheus-stack", "grafana-dashboards", "loki", "alloy"]),
     ("Apps", ["authentik", "gatus", "it-tools"]),
 ]
 

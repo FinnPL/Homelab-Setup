@@ -83,7 +83,8 @@ jobs:
             if [ "$render_all" = "0" ] && [ -z "${WANT[$c]:-}" ]; then continue; fi
             ns=$(yq e '.namespace // ""' "$f"); [ -z "$ns" ] && ns="$c"
             release=$(yq e ".name // \"$c\"" "$f")
-            entries+=("$(jq -nc --arg n "$c" --arg site "$site" --arg s "$ns" --arg r "$release" --argjson inv "$inventory" '{name:$n, site:$site, ns:$s, release:$r, inventory:$inv}')")
+            recurse=$(yq e '.directoryRecurse // false' "$f")
+            entries+=("$(jq -nc --arg n "$c" --arg site "$site" --arg s "$ns" --arg r "$release" --argjson inv "$inventory" --argjson rec "$recurse" '{name:$n, site:$site, ns:$s, release:$r, inventory:$inv, recurse:$rec}')")
           done
           if [ ${#entries[@]} -eq 0 ]; then
             charts='[]'
@@ -114,6 +115,15 @@ jobs:
         run: |
           curl -fsSL --retry 3 --retry-all-errors "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
             | sudo tar xz -C /usr/local/bin kubeconform
+      - name: Install jsonnet
+        if: hashFiles(format('charts/{0}/**/*.jsonnet', matrix.chart.name)) != ''
+        env:
+          # renovate: datasource=github-releases depName=google/go-jsonnet
+          JSONNET_VERSION: "v0.22.0"
+        run: |
+          curl -fsSL --retry 3 --retry-all-errors "https://github.com/google/go-jsonnet/releases/download/${JSONNET_VERSION}/go-jsonnet_${JSONNET_VERSION#v}_linux_amd64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin jsonnet jsonnet-deps
+
       - name: Fetch chart dependencies
         run: |
           d="charts/${{ matrix.chart.name }}"
@@ -132,28 +142,51 @@ jobs:
           helm lint "$d" "${site_values[@]}" "${inventory[@]}"
 
       # Render into the real destination namespace, with the site's values file and inventory files as the ApplicationSet adds them.
-      # Nulls are dropped as the apiserver does before admission.
+      # A plain directory renders as Argo CD does: its own files only unless directoryRecurse, each .jsonnet evaluated to
+      # one object or a list of them. Nulls are dropped as the apiserver does before admission.
       - name: Render
         env:
           INVENTORY: ${{ toJSON(matrix.chart.inventory) }}
+          RECURSE: ${{ matrix.chart.recurse }}
         run: |
+          set -o pipefail
           d="charts/${{ matrix.chart.name }}"
           site_values=()
           [ -f "$d/values-${{ matrix.chart.site }}.yaml" ] && site_values=(-f "$d/values-${{ matrix.chart.site }}.yaml")
           mapfile -t inventory < <(jq -r '.[] | "-f\ninventory/\(.).json"' <<< "$INVENTORY")
           if [ -f "$d/Chart.yaml" ]; then
-            helm template "${{ matrix.chart.release }}" "$d" --namespace "${{ matrix.chart.ns }}" "${site_values[@]}" "${inventory[@]}"
+            helm template "${{ matrix.chart.release }}" "$d" --namespace "${{ matrix.chart.ns }}" "${site_values[@]}" "${inventory[@]}" > raw.yaml
           else
-            find "$d" -type f \( -name '*.yaml' -o -name '*.yml' \) \
-              -exec sh -c 'for f; do cat "$f"; echo; echo "---"; done' _ {} +
-          fi \
-            | NS="${{ matrix.chart.ns }}" yq eval '
-                select(.kind != null)
-                | select((.metadata.annotations."helm.sh/hook" // "") | test("test") | not)
-                | .metadata.namespace = (.metadata.namespace // strenv(NS))
-                | del(.. | select(tag == "!!null"))
-              ' - \
+            depth=(-maxdepth 1)
+            [ "$RECURSE" = "true" ] && depth=()
+            find "$d" "${depth[@]}" -type f \( -name '*.yaml' -o -name '*.yml' \) \
+              -exec sh -c 'for f; do cat "$f"; echo; echo "---"; done' _ {} + > raw.yaml
+            # Block style: the Kyverno CLI parses a document that starts with { as JSON, which yq's edits below would break
+            while IFS= read -r -d '' f; do
+              jsonnet "$f" | jq -c 'if type == "array" then .[] else . end' | yq -p json -o yaml -P >> raw.yaml
+              echo '---' >> raw.yaml
+            done < <(find "$d" "${depth[@]}" -type f -name '*.jsonnet' -print0)
+          fi
+          NS="${{ matrix.chart.ns }}" yq eval '
+              select(.kind != null)
+              | select((.metadata.annotations."helm.sh/hook" // "") | test("test") | not)
+              | .metadata.namespace = (.metadata.namespace // strenv(NS))
+              | del(.. | select(tag == "!!null"))
+            ' raw.yaml \
             > "rendered-${{ matrix.chart.site }}-${{ matrix.chart.name }}.yaml"
+
+      - name: Nested Jsonnet is imported
+        if: hashFiles(format('charts/{0}/*/**/*.jsonnet', matrix.chart.name)) != '' && !matrix.chart.recurse
+        working-directory: charts/${{ matrix.chart.name }}
+        run: |
+          set -o pipefail
+          mapfile -t top < <(find . -maxdepth 1 -name '*.jsonnet')
+          [ ${#top[@]} -gt 0 ] || { echo "::error::charts/${{ matrix.chart.name }} has nested .jsonnet files but none at its top level"; exit 1; }
+          unused=$(comm -23 <(find . -mindepth 2 -name '*.jsonnet' -exec realpath {} + | sort) <(jsonnet-deps "${top[@]}" | xargs -r realpath | sort))
+          if [ -n "$unused" ]; then
+            echo "::error::Not imported by any top-level .jsonnet, so never deployed: ${unused//$'\n'/ }"
+            exit 1
+          fi
 
       - name: Fetch Kubernetes schemas
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
