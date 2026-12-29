@@ -388,7 +388,7 @@ DELIVERY = [
     ("PLATFORM", "vault", [
         ("vault/", "vault-deploy", "vault", ["terraform"], "Vault"),
         ("tailscale/", "tailscale-deploy", None, ["policy tests", "terraform"], "tailnet"),
-        ("state-bucket/", "state-bucket-deploy", None, ["terraform"], "S3 state"),
+        ("aws/", "by hand", None, ["aws login", "terraform apply"], "S3 state + IAM"),
         ("every Monday", "ssh-cert-converge", "vault", ["sign host certs", "assert expiry"], "every SSH host"),
     ]),
 ]
@@ -814,7 +814,7 @@ REPO = [
     ("PLATFORM", "vault", [
         ("vault/", "vault", "Vault auth methods, roles, policies, secret engines", []),
         ("tailscale/", None, "tailnet policy and federated CI identities", []),
-        ("state-bucket/", None, "the S3 bucket behind every Terraform state", []),
+        ("aws/", None, "the S3 state bucket and the IAM roles behind Vault's aws/ engine", []),
     ]),
 ]
 

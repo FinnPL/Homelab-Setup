@@ -107,7 +107,7 @@
     {
       "description": "Merging here is an unattended apply/deploy, or the bump is not rendered by charts-validate",
       "matchFileNames": [
-        "state-bucket/**",
+        "aws/**",
         "vieta/**",
         "fplnet/**",
         "minerva/**",

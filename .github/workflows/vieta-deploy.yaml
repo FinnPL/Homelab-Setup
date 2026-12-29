@@ -1,6 +1,6 @@
 name: "Vieta: deploy"
 
-# Single entrypoint for the three Vieta Terraform layers (the state bucket has state-bucket-deploy.yaml).
+# Single entrypoint for the three Vieta Terraform layers.
 #   push to main      -> plan + apply only the changed layers, in order
 #   pull_request      -> plan + comment the changed layers
 #   workflow_dispatch -> manually run/apply a chosen layer (or all)

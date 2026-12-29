@@ -3,7 +3,7 @@ name: "Terraform: lint"
 on:
   pull_request:
     paths:
-      - "state-bucket/**"
+      - "aws/**"
       - "vieta/01-network/**"
       - "vieta/02-infrastructure/**"
       - "vieta/03-services/**"
@@ -18,7 +18,7 @@ on:
     branches:
       - main
     paths:
-      - "state-bucket/**"
+      - "aws/**"
       - "vieta/01-network/**"
       - "vieta/02-infrastructure/**"
       - "vieta/03-services/**"
@@ -54,7 +54,7 @@ jobs:
 
       - name: Terraform fmt
         run: |
-          for d in state-bucket vieta/01-network vieta/02-infrastructure vieta/03-services vault tailscale fplnet/terraform minerva/02-infrastructure minerva/nas-infrastructure; do
+          for d in aws vieta/01-network vieta/02-infrastructure vieta/03-services vault tailscale fplnet/terraform minerva/02-infrastructure minerva/nas-infrastructure; do
             terraform fmt -check -recursive "$d"
           done
 
@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         layer:
-          - state-bucket
+          - aws
           - vieta/01-network
           - vieta/02-infrastructure
           - vieta/03-services

@@ -53,7 +53,7 @@ Merging to `main` is the deploy: GitHub Actions applies Terraform and NixOS, Arg
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/repo-dark.svg">
-  <img width="100%" alt="The repository in three areas. Sites: vieta/ and minerva/ with the same layout (01-network, 02-infrastructure, 03-services, root, apps), minerva/nixos for the NAS, and the shared charts/. FPLNET: fplnet/ with its NixOS flake, Terraform and deploy scripts, and homepage/. Platform: vault/, tailscale/, state-bucket/, .github/ and docs/diagrams/. All three read inventory/." src="docs/diagrams/repo-light.svg">
+  <img width="100%" alt="The repository in three areas. Sites: vieta/ and minerva/ with the same layout (01-network, 02-infrastructure, 03-services, root, apps), minerva/nixos for the NAS, and the shared charts/. FPLNET: fplnet/ with its NixOS flake, Terraform and deploy scripts, and homepage/. Platform: vault/, tailscale/, aws/, .github/ and docs/diagrams/. All three read inventory/." src="docs/diagrams/repo-light.svg">
 </picture>
 
 `inventory/check.py` checks the numbering plan on every commit; `docs/diagrams/render.py` redraws these diagrams from the inventory.
