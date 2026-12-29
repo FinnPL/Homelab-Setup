@@ -161,8 +161,10 @@ jobs:
             [ "$RECURSE" = "true" ] && depth=()
             find "$d" "${depth[@]}" -type f \( -name '*.yaml' -o -name '*.yml' \) \
               -exec sh -c 'for f; do cat "$f"; echo; echo "---"; done' _ {} + > raw.yaml
+            # Block style: the Kyverno CLI parses a document that starts with { as JSON, which yq's edits below would break
             while IFS= read -r -d '' f; do
-              jsonnet "$f" | jq -c 'if type == "array" then .[] else . end' | sed 's/$/\n---/' >> raw.yaml
+              jsonnet "$f" | jq -c 'if type == "array" then .[] else . end' | yq -p json -o yaml -P >> raw.yaml
+              echo '---' >> raw.yaml
             done < <(find "$d" "${depth[@]}" -type f -name '*.jsonnet' -print0)
           fi
           NS="${{ matrix.chart.ns }}" yq eval '
